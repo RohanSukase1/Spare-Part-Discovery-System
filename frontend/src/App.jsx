@@ -1195,7 +1195,7 @@ function PhoneScreen({ t }) {
         </div>
         <div className="min-w-0 flex-1 leading-tight">
           <div className="flex items-center gap-1 text-[13px] font-semibold text-white">
-            <span className="truncate">Spare Part Agent</span>
+            <span className="truncate">Agent that works for you</span>
             <CheckCircle2 className="h-3 w-3 shrink-0 fill-sky-400 text-[#1f2c34]" />
           </div>
           <div className={`text-[10.5px] transition-colors duration-300 ${typing ? 'text-emerald-300' : 'text-white/55'}`}>{typing ? 'typing…' : 'online'}</div>
