@@ -819,124 +819,532 @@ function ManagerModal({ isOpen, onClose, initialManager, onSave }) {
  * INTRODUCTORY SPLASH SCREEN
  * ============================================================================
  */
-const PHONE_SCENES = [
-  {
-    chip: 'Request',
-    messages: [
-      { from: 'me', text: 'Bearing 6205-2RS broke on Line 3. Need 2, urgent.', photo: true, time: '10:42' },
-      { from: 'agent', text: 'Got it. Confirm part and quantity (2)?', time: '10:42' },
-      { from: 'me', text: 'YES', time: '10:43' },
-    ],
-  },
-  {
-    chip: 'Finding',
-    messages: [
-      { from: 'agent', text: 'Confirmed. Asking nearby suppliers now.', time: '10:43' },
-      { from: 'agent', text: 'Sharma Bearing House: in stock, 22 min.', time: '10:45', accent: true },
-      { from: 'agent', text: 'Bhosari Engineering Stores: 28 min.', time: '10:46' },
-    ],
-  },
-  {
-    chip: 'On the way',
-    messages: [
-      { from: 'agent', text: 'Fastest: Sharma Bearing House, 22 min. Approve?', time: '10:47' },
-      { from: 'me', text: 'Approved', time: '10:47' },
-      { from: 'agent', text: 'Live tracking started. Arriving in 14 min.', time: '10:49', accent: true },
-    ],
-  },
+
+/* ---- WhatsApp agent demo: one master timeline (ms) drives every element ---- */
+const DEMO_LOOP_MS = 24000;
+const DEMO_T = {
+  photoTypeFrom: 300,
+  photo: 1600,
+  typing1: [2500, 3300],
+  confirm: 3300,
+  tap1: 4900,
+  yes: 5200,
+  typing2: [5900, 6500],
+  ack: 6500,
+  suppliers: 7000,
+  typing3: [11000, 11700],
+  rank: 11700,
+  tap2: 13300,
+  approve: 13600,
+  typing4: [14300, 14900],
+  track: 14900,
+  trackEnd: 20400,
+  delivered: 20800,
+};
+const DEMO_SCENES = [
+  { label: 'Request', start: 0, rest: 5400 },
+  { label: 'Find', start: 5800, rest: 10900 },
+  { label: 'Approve', start: 11000, rest: 13900 },
+  { label: 'Track', start: 14300, rest: 21500 },
+];
+const DEMO_SUPPLIERS = [
+  { name: 'Sharma Bearing House', km: '2.0', eta: 22, replyAt: 8600 },
+  { name: 'Bhosari Engineering Stores', km: '6.5', eta: 28, replyAt: 9500 },
+  { name: 'Kothrud Industrial Supplies', km: '4.5', eta: 35, replyAt: 10200 },
+];
+const DEMO_MESSAGES = [
+  { id: 'photo', from: 'me', at: DEMO_T.photo, kind: 'photo', time: '10:42' },
+  { id: 'confirm', from: 'agent', at: DEMO_T.confirm, kind: 'confirm', time: '10:42' },
+  { id: 'yes', from: 'me', at: DEMO_T.yes, kind: 'text', text: 'Yes, confirm', time: '10:43' },
+  { id: 'ack', from: 'agent', at: DEMO_T.ack, kind: 'text', text: 'Confirmed. Contacting nearby suppliers now.', time: '10:43' },
+  { id: 'suppliers', from: 'agent', at: DEMO_T.suppliers, kind: 'suppliers', time: '10:43' },
+  { id: 'rank', from: 'agent', at: DEMO_T.rank, kind: 'rank', time: '10:46' },
+  { id: 'approve', from: 'me', at: DEMO_T.approve, kind: 'text', text: 'Approve fastest', time: '10:46' },
+  { id: 'track', from: 'agent', at: DEMO_T.track, kind: 'track', time: '10:47' },
+  { id: 'done', from: 'agent', at: DEMO_T.delivered, kind: 'done', time: '11:09' },
+];
+const DEMO_TYPING = [DEMO_T.typing1, DEMO_T.typing2, DEMO_T.typing3, DEMO_T.typing4];
+const DEMO_CAPTION = 'Bearing 6205-2RS broke on Line 3. Need 2, urgent.';
+const DEMO_CHIPS = [
+  [{ icon: Camera, text: 'Photo received' }, { icon: ShieldCheck, text: 'Manager verified' }],
+  [{ icon: Send, text: '3 suppliers pinged' }, { icon: Clock, text: 'Fastest 22 min' }],
+  [{ icon: ListOrdered, text: 'Ranked by ETA' }, { icon: TrendingDown, text: `${MANUAL_BASELINE_MIN - 22} min saved` }],
+  [{ icon: Navigation, text: 'Live GPS' }, { icon: CheckCircle2, text: 'Movement verified' }],
 ];
 
-function PhoneMockup() {
-  const [scene, setScene] = useState(0);
-  const [shown, setShown] = useState(0);
+const clamp01 = (v) => Math.max(0, Math.min(1, v));
+const demoSceneAt = (t) => {
+  let idx = 0;
+  DEMO_SCENES.forEach((s, i) => { if (t >= s.start) idx = i; });
+  return idx;
+};
+const bezierPoint = (pts, p) => {
+  const u = 1 - p;
+  const [a, b, c, d] = pts;
+  return [
+    u * u * u * a[0] + 3 * u * u * p * b[0] + 3 * u * p * p * c[0] + p * p * p * d[0],
+    u * u * u * a[1] + 3 * u * u * p * b[1] + 3 * u * p * p * c[1] + p * p * p * d[1],
+  ];
+};
+const ROUTE_PTS = [[26, 94], [84, 116], [124, 8], [214, 30]];
 
-  useEffect(() => {
-    setShown(0);
-    const total = PHONE_SCENES[scene].messages.length;
-    const timers = [];
-    for (let i = 1; i <= total; i += 1) {
-      timers.push(setTimeout(() => setShown(i), 500 + i * 900));
+function BearingArt({ uid = 'b' }) {
+  const balls = Array.from({ length: 9 }, (_, i) => {
+    const a = (i / 9) * Math.PI * 2;
+    return [50 + Math.cos(a) * 25.5, 50 + Math.sin(a) * 25.5];
+  });
+  return (
+    <svg viewBox="0 0 100 100" className="h-full w-full" aria-hidden="true">
+      <defs>
+        <linearGradient id={`${uid}-o`} x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stopColor="#e2e8f0" />
+          <stop offset="1" stopColor="#64748b" />
+        </linearGradient>
+        <radialGradient id={`${uid}-s`} cx="0.35" cy="0.3" r="0.8">
+          <stop offset="0" stopColor="#ffffff" />
+          <stop offset="1" stopColor="#94a3b8" />
+        </radialGradient>
+      </defs>
+      <circle cx="50" cy="50" r="45" fill={`url(#${uid}-o)`} />
+      <circle cx="50" cy="50" r="35" fill="#0f172a" />
+      {balls.map(([x, y], i) => (
+        <circle key={i} cx={x} cy={y} r="6.2" fill={`url(#${uid}-s)`} />
+      ))}
+      <circle cx="50" cy="50" r="18" fill={`url(#${uid}-o)`} />
+      <circle cx="50" cy="50" r="8.5" fill="#0b141a" />
+    </svg>
+  );
+}
+
+function Ticks({ age }) {
+  const delivered = age > 450;
+  const read = age > 1100;
+  return (
+    <svg viewBox="0 0 18 11" className="h-[10px] w-[15px] transition-colors duration-300" fill="none" stroke={read ? '#53bdeb' : 'rgba(255,255,255,0.55)'} strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M1 5.8 4.2 9 10.2 2.2" />
+      {delivered && <path d="M7 7.7 8.2 9 15.2 2.2" />}
+    </svg>
+  );
+}
+
+function TapRipple({ at, t }) {
+  const age = t - at;
+  if (age < 0 || age > 700) return null;
+  return <span key={at} className="sx-ripple pointer-events-none absolute left-1/2 top-1/2 h-10 w-10 rounded-full bg-sky-300/40" />;
+}
+
+function WaButtons({ items, tapAt, t }) {
+  return (
+    <div className="mt-2 border-t border-white/10">
+      {items.map((label, i) => {
+        const primary = i === 0;
+        const pressed = primary && t >= tapAt && t < tapAt + 450;
+        return (
+          <div
+            key={label}
+            className={`relative overflow-hidden py-2 text-center text-[12.5px] font-medium transition-colors duration-200 ${i > 0 ? 'border-t border-white/10' : ''} ${
+              pressed ? 'bg-white/10 text-sky-200' : 'text-[#53bdeb]'
+            }`}
+          >
+            {primary && <TapRipple at={tapAt} t={t} />}
+            {label}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+function ConfirmCard({ t }) {
+  const confirmed = t >= DEMO_T.tap1 + 250;
+  return (
+    <div className="w-[216px]">
+      <div className="flex items-center gap-2.5 rounded-xl bg-black/25 p-2">
+        <div className="h-11 w-11 shrink-0 rounded-lg bg-slate-900/60 p-1.5"><BearingArt uid="c" /></div>
+        <div className="min-w-0 leading-tight">
+          <div className="text-[12px] font-semibold text-white">Ball Bearing 6205-2RS</div>
+          <div className="mt-0.5 text-[11px] text-white/60">Qty 2 · Line 3</div>
+        </div>
+      </div>
+      <div className="mt-2 flex items-center gap-1.5 text-[11.5px] text-white/80">
+        {confirmed ? <CheckCircle2 className="h-3.5 w-3.5 text-emerald-300" /> : <ShieldCheck className="h-3.5 w-3.5 text-emerald-300" />}
+        {confirmed ? 'Confirmed by manager' : 'Manager verified. Confirm this part?'}
+      </div>
+      <WaButtons items={['Yes, confirm', 'Edit']} tapAt={DEMO_T.tap1} t={t} />
+    </div>
+  );
+}
+
+function SuppliersCard({ t }) {
+  return (
+    <div className="w-[216px]">
+      <div className="mb-1.5 flex items-center justify-between text-[11px] font-semibold uppercase tracking-wide text-white/60">
+        <span>Nearby suppliers</span>
+        <span className="rounded-full bg-white/10 px-1.5 py-px text-[10px] normal-case tracking-normal text-white/70">Priority 1 + 2</span>
+      </div>
+      <div className="space-y-1.5">
+        {DEMO_SUPPLIERS.map((s, i) => {
+          const sentAt = DEMO_T.suppliers + 250 + i * 350;
+          const sent = t >= sentAt;
+          const replied = t >= s.replyAt;
+          return (
+            <div
+              key={s.name}
+              className={`flex items-center gap-2 rounded-xl px-2 py-1.5 transition-colors duration-500 ${replied ? 'bg-emerald-400/15' : 'bg-black/25'}`}
+            >
+              <div className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[11px] font-bold transition-colors duration-500 ${replied ? 'bg-emerald-400 text-slate-900' : 'bg-white/10 text-white/70'}`}>
+                {s.name[0]}
+              </div>
+              <div className="min-w-0 flex-1 leading-tight">
+                <div className="truncate text-[11.5px] font-medium text-white">{s.name}</div>
+                <div className="text-[10px] text-white/50">{s.km} km</div>
+              </div>
+              <div className="shrink-0 text-right">
+                {replied ? (
+                  <div className="pop-in text-[11px] font-semibold text-emerald-300">{s.eta} min</div>
+                ) : sent ? (
+                  <div className="flex items-center gap-[3px] pr-1">
+                    {[0, 1, 2].map((d) => (
+                      <span key={d} className="sx-dot h-1 w-1 rounded-full bg-white/60" style={{ animationDelay: `${d * 0.15}s` }} />
+                    ))}
+                  </div>
+                ) : (
+                  <div className="text-[10px] text-white/30">queued</div>
+                )}
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+function RankCard({ t }) {
+  const grown = t >= DEMO_T.rank + 350;
+  const approved = t >= DEMO_T.tap2 + 250;
+  const ranked = [...DEMO_SUPPLIERS].sort((a, b) => a.eta - b.eta);
+  return (
+    <div className="w-[216px]">
+      <div className="mb-1.5 text-[11px] font-semibold uppercase tracking-wide text-white/60">Fastest first</div>
+      <div className="space-y-1.5">
+        {ranked.map((s, i) => (
+          <div key={s.name} className={`rounded-xl px-2.5 py-1.5 ${i === 0 ? 'bg-emerald-400/20 ring-1 ring-emerald-300/40' : 'bg-black/25'}`}>
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex min-w-0 items-center gap-1.5">
+                <span className={`text-[10px] font-bold tabular-nums ${i === 0 ? 'text-emerald-300' : 'text-white/40'}`}>{i + 1}</span>
+                <span className="truncate text-[11.5px] font-medium text-white">{s.name}</span>
+              </div>
+              <span className={`shrink-0 text-[11px] font-semibold tabular-nums ${i === 0 ? 'text-emerald-300' : 'text-white/70'}`}>{s.eta} min</span>
+            </div>
+            <div className="mt-1 h-[3px] overflow-hidden rounded-full bg-white/10">
+              <div
+                className={`h-full rounded-full ${i === 0 ? 'bg-emerald-400' : 'bg-white/40'}`}
+                style={{ width: grown ? `${(s.eta / 35) * 100}%` : '0%', transition: `width 900ms cubic-bezier(0.22,1,0.36,1) ${i * 120}ms` }}
+              />
+            </div>
+          </div>
+        ))}
+      </div>
+      <div className="mt-1.5 flex items-center gap-1.5 text-[11.5px] text-white/80">
+        {approved ? <CheckCircle2 className="h-3.5 w-3.5 text-emerald-300" /> : <Clock className="h-3.5 w-3.5 text-amber-300" />}
+        {approved ? 'Approved' : 'Waiting for your approval'}
+      </div>
+      <WaButtons items={['Approve fastest', 'See all quotes']} tapAt={DEMO_T.tap2} t={t} />
+    </div>
+  );
+}
+
+function TrackCard({ t }) {
+  const p = clamp01((t - DEMO_T.track - 300) / (DEMO_T.trackEnd - DEMO_T.track - 300));
+  const [x, y] = bezierPoint(ROUTE_PTS, p);
+  const minsLeft = p >= 1 ? 0 : Math.max(1, Math.round(22 * (1 - p)));
+  const arrived = p >= 1;
+  return (
+    <div className="w-[216px]">
+      <div className="mb-1.5 flex items-center justify-between">
+        <div className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wide text-white/60">
+          <span className="h-1.5 w-1.5 rounded-full bg-rose-400 live-dot" /> Live tracking
+        </div>
+        <span className={`rounded-full px-2 py-0.5 text-[10.5px] font-semibold tabular-nums transition-colors duration-500 ${arrived ? 'bg-emerald-400 text-slate-900' : 'bg-white/10 text-white'}`}>
+          {arrived ? 'Arrived' : `${minsLeft} min`}
+        </span>
+      </div>
+      <div className="overflow-hidden rounded-xl bg-[#10222a] ring-1 ring-white/10">
+        <svg viewBox="0 0 240 120" className="block h-auto w-full" aria-hidden="true">
+          <rect width="240" height="120" fill="#10222a" />
+          <path d="M-10 60 C 40 40 90 90 140 66 S 220 70 250 50" stroke="#16384a" strokeWidth="14" fill="none" />
+          {[[8, 10, 34, 18], [52, 14, 26, 24], [160, 78, 40, 24], [204, 60, 28, 18], [96, 92, 36, 18], [18, 62, 22, 16], [128, 6, 24, 14]].map(([bx, by, bw, bh], i) => (
+            <rect key={i} x={bx} y={by} width={bw} height={bh} rx="3" fill="rgba(255,255,255,0.04)" />
+          ))}
+          {[24, 52, 80].map((ly) => <line key={ly} x1="0" x2="240" y1={ly} y2={ly} stroke="rgba(255,255,255,0.05)" />)}
+          {[40, 100, 160, 210].map((lx) => <line key={lx} y1="0" y2="120" x1={lx} x2={lx} stroke="rgba(255,255,255,0.05)" />)}
+          <path d="M26 94 C 84 116 124 8 214 30" fill="none" stroke="rgba(255,255,255,0.22)" strokeWidth="2.5" strokeDasharray="2 5" strokeLinecap="round" />
+          <path d="M26 94 C 84 116 124 8 214 30" fill="none" stroke="#34d399" strokeWidth="3" strokeLinecap="round" pathLength="100" strokeDasharray="100" strokeDashoffset={100 - p * 100} />
+          <circle cx="26" cy="94" r="5" fill="#0b141a" stroke="#34d399" strokeWidth="2" />
+          <g>
+            <circle cx="214" cy="30" r="9" fill="rgba(56,189,248,0.2)" className="sx-pulse" style={{ transformOrigin: '214px 30px' }} />
+            <circle cx="214" cy="30" r="5" fill="#38bdf8" stroke="#0b141a" strokeWidth="2" />
+          </g>
+          <g style={{ transform: `translate(${x}px, ${y}px)`, transition: 'transform 90ms linear' }}>
+            {!arrived && <circle r="10" fill="rgba(255,255,255,0.18)" className="sx-pulse" />}
+            <circle r="5.5" fill="#ffffff" stroke="#0b141a" strokeWidth="2" />
+          </g>
+        </svg>
+      </div>
+      <div className="mt-1.5 flex items-center justify-between gap-2 text-[11px]">
+        <span className="truncate text-white/70">Sharma Bearing House</span>
+        {p > 0.12 && (
+          <span className="pop-in inline-flex shrink-0 items-center gap-1 rounded-full bg-emerald-400/15 px-1.5 py-0.5 text-[10px] font-medium text-emerald-300">
+            <Check className="h-2.5 w-2.5" /> Movement verified
+          </span>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function DoneCard() {
+  return (
+    <div className="w-[200px]">
+      <div className="flex items-start gap-2">
+        <CheckCircle2 className="mt-px h-4 w-4 shrink-0 text-slate-900" />
+        <div className="text-[12.5px] font-semibold leading-snug text-slate-900">Part delivered. Line 3 is back up.</div>
+      </div>
+      <div className="mt-2 inline-flex items-center gap-1 rounded-full bg-slate-900/10 px-2 py-0.5 text-[10.5px] font-semibold text-slate-900">
+        <TrendingDown className="h-3 w-3" /> {MANUAL_BASELINE_MIN - 22} min saved vs manual
+      </div>
+    </div>
+  );
+}
+
+function ChatBubble({ m, t }) {
+  const me = m.from === 'me';
+  const age = t - m.at;
+  const accent = m.kind === 'done';
+  const body = (() => {
+    switch (m.kind) {
+      case 'photo':
+        return (
+          <div className="w-[200px]">
+            <div className="sx-sheen-host relative mb-1.5 flex h-[112px] items-center justify-center overflow-hidden rounded-xl bg-gradient-to-br from-[#1b3a3a] via-[#12262b] to-[#0b141a]">
+              <div className="h-[84px] w-[84px] drop-shadow-[0_8px_16px_rgba(0,0,0,0.5)]"><BearingArt uid="p" /></div>
+              {['left-2 top-2 border-l-2 border-t-2', 'right-2 top-2 border-r-2 border-t-2', 'left-2 bottom-2 border-b-2 border-l-2', 'right-2 bottom-2 border-b-2 border-r-2'].map((c) => (
+                <span key={c} className={`absolute h-3 w-3 rounded-[2px] border-white/70 ${c}`} />
+              ))}
+              <span className="sx-sheen absolute inset-y-0 w-1/3 bg-gradient-to-r from-transparent via-white/15 to-transparent" />
+            </div>
+            <div className="text-[12.5px] leading-snug text-white">{DEMO_CAPTION}</div>
+          </div>
+        );
+      case 'confirm': return <ConfirmCard t={t} />;
+      case 'suppliers': return <SuppliersCard t={t} />;
+      case 'rank': return <RankCard t={t} />;
+      case 'track': return <TrackCard t={t} />;
+      case 'done': return <DoneCard />;
+      default: return <div className="text-[12.5px] leading-snug">{m.text}</div>;
     }
-    timers.push(setTimeout(() => setScene((s) => (s + 1) % PHONE_SCENES.length), 500 + total * 900 + 2200));
-    return () => timers.forEach(clearTimeout);
-  }, [scene]);
-
-  const current = PHONE_SCENES[scene];
+  })();
 
   return (
-    <div className="relative mx-auto w-[280px] sm:w-[300px] float-slow">
-      <div className="absolute -inset-10 rounded-full bg-emerald-400/20 blur-3xl" aria-hidden="true" />
-      <div className="relative rounded-[44px] bg-slate-900 p-[10px] shadow-[0_40px_80px_-20px_rgba(2,6,23,0.65)] ring-1 ring-white/10">
-        <div className="absolute left-1/2 top-[18px] z-20 h-[22px] w-[84px] -translate-x-1/2 rounded-full bg-black" />
-        <div className="relative h-[560px] overflow-hidden rounded-[34px] bg-[#0b141a]">
-          {/* WhatsApp header */}
-          <div className="flex items-center gap-2.5 bg-[#1f2c34] px-4 pb-3 pt-10">
-            <div className="flex h-9 w-9 items-center justify-center rounded-full bg-emerald-500 text-white">
-              <Bot className="h-[18px] w-[18px]" />
-            </div>
-            <div className="min-w-0 flex-1 leading-tight">
-              <div className="truncate text-[13px] font-semibold text-white">Spare Part Agent</div>
-              <div className="flex items-center gap-1 text-[10px] text-emerald-300">
-                <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 live-dot" />
-                online
-              </div>
-            </div>
-            <span className="rounded-full bg-white/10 px-2 py-0.5 text-[10px] font-medium text-emerald-200">{current.chip}</span>
-          </div>
-
-          {/* Chat */}
-          <div
-            className="flex h-[calc(100%-92px)] flex-col justify-end gap-2 px-3 pb-3"
-            style={{ backgroundImage: 'radial-gradient(rgba(255,255,255,0.04) 1px, transparent 1px)', backgroundSize: '18px 18px' }}
-          >
-            {current.messages.slice(0, shown).map((m, i) => (
-              <div key={`${scene}-${i}`} className={`pop-in flex ${m.from === 'me' ? 'justify-end' : 'justify-start'}`}>
-                <div
-                  className={`max-w-[84%] rounded-2xl px-3 py-2 text-[12.5px] leading-snug shadow-sm ${
-                    m.from === 'me'
-                      ? 'rounded-br-md bg-[#005c4b] text-white'
-                      : m.accent
-                      ? 'rounded-bl-md bg-emerald-400 text-slate-900 font-medium'
-                      : 'rounded-bl-md bg-[#1f2c34] text-slate-100'
-                  }`}
-                >
-                  {m.photo && (
-                    <div className="mb-1.5 flex h-20 items-center justify-center rounded-lg bg-black/30 text-white/70">
-                      <Camera className="h-6 w-6" />
-                    </div>
-                  )}
-                  {m.text}
-                  <div className={`mt-0.5 text-right text-[9px] ${m.accent ? 'text-slate-700' : 'text-white/50'}`}>{m.time}</div>
-                </div>
-              </div>
-            ))}
-            {shown < current.messages.length && (
-              <div className="flex justify-start">
-                <div className="flex gap-1 rounded-2xl rounded-bl-md bg-[#1f2c34] px-3 py-2.5">
-                  {[0, 1, 2].map((d) => (
-                    <span key={d} className="h-1.5 w-1.5 rounded-full bg-white/50 live-dot" style={{ animationDelay: `${d * 0.2}s` }} />
-                  ))}
-                </div>
-              </div>
-            )}
-          </div>
-
-          {/* Input bar */}
-          <div className="absolute inset-x-0 bottom-0 flex items-center gap-2 bg-[#0b141a] px-3 pb-4 pt-2">
-            <div className="h-9 flex-1 rounded-full bg-[#1f2c34] px-4 text-[12px] leading-9 text-white/40">Message</div>
-            <div className="flex h-9 w-9 items-center justify-center rounded-full bg-emerald-500 text-white">
-              <Send className="h-4 w-4" />
-            </div>
+    <div className={`sx-row ${age < 1200 ? 'sx-row-fresh' : ''}`}>
+      <div className={`flex px-3 pb-1.5 ${me ? 'justify-end' : 'justify-start'}`}>
+        <div
+          className={`relative rounded-2xl px-2.5 pb-1.5 pt-2 shadow-[0_1px_1px_rgba(0,0,0,0.3)] ${
+            me ? 'rounded-br-[5px] bg-[#005c4b] text-white' : accent ? 'rounded-bl-[5px] bg-emerald-400 text-slate-900' : 'rounded-bl-[5px] bg-[#202c33] text-slate-100'
+          } ${age < 1200 ? 'sx-bubble-fresh' : ''}`}
+        >
+          {body}
+          <div className={`mt-0.5 flex items-center justify-end gap-1 text-[9.5px] ${accent ? 'text-slate-700' : 'text-white/50'}`}>
+            {m.time}
+            {me && <Ticks age={age} />}
           </div>
         </div>
       </div>
+    </div>
+  );
+}
 
-      {/* Floating chips */}
-      <div className="pop-in absolute -left-4 top-24 hidden items-center gap-2 rounded-2xl border border-white/10 bg-white/10 px-3 py-2 text-xs font-medium text-white shadow-lg backdrop-blur-md sm:flex lg:-left-14">
-        <Timer className="h-4 w-4 text-emerald-300" /> 22 min ETA
+function PhoneScreen({ t }) {
+  const sceneIdx = demoSceneAt(t);
+  const typing = DEMO_TYPING.some(([a, b]) => t >= a && t < b);
+  const composing = t >= DEMO_T.photoTypeFrom && t < DEMO_T.photo;
+  const composeText = composing
+    ? DEMO_CAPTION.slice(0, Math.ceil(((t - DEMO_T.photoTypeFrom) / (DEMO_T.photo - DEMO_T.photoTypeFrom)) * DEMO_CAPTION.length))
+    : '';
+  const visible = DEMO_MESSAGES.filter((m) => t >= m.at);
+
+  return (
+    <div className="relative h-[580px] overflow-hidden rounded-[36px] bg-[#0b141a]">
+      {/* Status bar */}
+      <div className="absolute inset-x-0 top-0 z-20 flex h-9 items-end justify-between px-7 pb-0.5 text-[11px] font-semibold text-white">
+        <span className="tabular-nums">10:4{t < 5800 ? 2 : t < 14300 ? 3 : 7}</span>
+        <span className="flex items-center gap-1.5 text-white">
+          <svg viewBox="0 0 18 12" className="h-[9px] w-[14px]" fill="currentColor"><rect x="0" y="8" width="3" height="4" rx="1" /><rect x="5" y="5.5" width="3" height="6.5" rx="1" /><rect x="10" y="3" width="3" height="9" rx="1" /><rect x="15" y="0" width="3" height="12" rx="1" /></svg>
+          <svg viewBox="0 0 26 12" className="h-[10px] w-[20px]" fill="none" stroke="currentColor" strokeWidth="1"><rect x="0.5" y="0.5" width="21" height="11" rx="3.2" opacity="0.5" /><rect x="2" y="2" width="15" height="8" rx="2" fill="currentColor" stroke="none" /><rect x="23" y="4" width="2" height="4" rx="1" fill="currentColor" stroke="none" opacity="0.5" /></svg>
+        </span>
       </div>
-      <div className="pop-in absolute -right-4 bottom-28 hidden items-center gap-2 rounded-2xl border border-white/10 bg-white/10 px-3 py-2 text-xs font-medium text-white shadow-lg backdrop-blur-md sm:flex lg:-right-14">
-        <Navigation className="h-4 w-4 text-sky-300" /> Live GPS
+      <div className="absolute left-1/2 top-[9px] z-30 h-[22px] w-[84px] -translate-x-1/2 rounded-full bg-black" />
+
+      {/* WhatsApp header */}
+      <div className="absolute inset-x-0 top-0 z-10 flex items-center gap-2 bg-[#1f2c34] px-3 pb-2.5 pt-11 shadow-[0_6px_16px_rgba(0,0,0,0.35)]">
+        <svg viewBox="0 0 24 24" className="h-5 w-5 shrink-0 text-white/80" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6" /></svg>
+        <div className="relative shrink-0">
+          <div className="flex h-9 w-9 items-center justify-center rounded-full bg-gradient-to-br from-emerald-400 to-teal-600 text-white"><Bot className="h-[18px] w-[18px]" /></div>
+          <span className="absolute -bottom-px -right-px h-2.5 w-2.5 rounded-full border-2 border-[#1f2c34] bg-emerald-400" />
+        </div>
+        <div className="min-w-0 flex-1 leading-tight">
+          <div className="flex items-center gap-1 text-[13px] font-semibold text-white">
+            <span className="truncate">Spare Part Agent</span>
+            <CheckCircle2 className="h-3 w-3 shrink-0 fill-sky-400 text-[#1f2c34]" />
+          </div>
+          <div className={`text-[10.5px] transition-colors duration-300 ${typing ? 'text-emerald-300' : 'text-white/55'}`}>{typing ? 'typing…' : 'online'}</div>
+        </div>
+        <span key={sceneIdx} className="sx-chip-swap shrink-0 rounded-full bg-emerald-400/15 px-2 py-0.5 text-[10px] font-semibold text-emerald-300">
+          {DEMO_SCENES[sceneIdx].label}
+        </span>
+        <Phone className="h-[17px] w-[17px] shrink-0 text-white/70" />
+      </div>
+
+      {/* Conversation */}
+      <div
+        className="absolute inset-x-0 bottom-[58px] top-[88px] flex flex-col justify-end overflow-hidden"
+        style={{
+          backgroundColor: '#0b141a',
+          backgroundImage: 'radial-gradient(rgba(255,255,255,0.035) 1px, transparent 1px), radial-gradient(120% 70% at 50% 0%, rgba(16,185,129,0.06), transparent 60%)',
+          backgroundSize: '18px 18px, 100% 100%',
+          WebkitMaskImage: 'linear-gradient(to bottom, transparent 0, #000 34px)',
+          maskImage: 'linear-gradient(to bottom, transparent 0, #000 34px)',
+        }}
+      >
+        <div className="flex justify-center pb-2">
+          <span className="rounded-lg bg-[#1f2c34] px-2.5 py-0.5 text-[10px] font-medium text-white/60">Today</span>
+        </div>
+        {visible.map((m) => <ChatBubble key={m.id} m={m} t={t} />)}
+        {typing && (
+          <div className="sx-row sx-row-fresh">
+            <div className="flex justify-start px-3 pb-1.5">
+              <div className="flex items-center gap-[4px] rounded-2xl rounded-bl-[5px] bg-[#202c33] px-3 py-3">
+                {[0, 1, 2].map((d) => (
+                  <span key={d} className="sx-dot h-1.5 w-1.5 rounded-full bg-white/60" style={{ animationDelay: `${d * 0.16}s` }} />
+                ))}
+              </div>
+            </div>
+          </div>
+        )}
+      </div>
+
+      {/* Composer */}
+      <div className="absolute inset-x-0 bottom-0 z-10 flex items-center gap-2 bg-[#0b141a] px-2.5 pb-4 pt-2">
+        <div className="flex h-9 min-w-0 flex-1 items-center gap-2 rounded-full bg-[#1f2c34] px-3.5">
+          <span className={`min-w-0 flex-1 truncate text-[12px] ${composing ? 'text-white' : 'text-white/40'}`}>
+            {composing ? composeText : 'Message'}
+            {composing && <span className="sx-caret ml-px inline-block h-3 w-px translate-y-[2px] bg-emerald-300" />}
+          </span>
+          <Camera className="h-4 w-4 shrink-0 text-white/50" />
+        </div>
+        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-emerald-500 text-white shadow-[0_0_0_0_rgba(16,185,129,0.5)]">
+          {composing ? <Send className="h-4 w-4" /> : <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3" /><path d="M5 11a7 7 0 0 0 14 0M12 18v3" /></svg>}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function PhoneMockup() {
+  const reducedMotion = useMemo(
+    () => typeof window !== 'undefined' && window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches,
+    []
+  );
+  const [t, setT] = useState(reducedMotion ? DEMO_SCENES[2].rest : 0);
+  const originRef = useRef(typeof performance !== 'undefined' ? performance.now() : 0);
+
+  useEffect(() => {
+    if (reducedMotion) return undefined;
+    let raf;
+    let last = 0;
+    const tick = (now) => {
+      raf = requestAnimationFrame(tick);
+      if (now - last < 40) return;
+      last = now;
+      setT((now - originRef.current) % DEMO_LOOP_MS);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [reducedMotion]);
+
+  const jump = (i) => {
+    if (reducedMotion) {
+      setT(DEMO_SCENES[i].rest);
+      return;
+    }
+    originRef.current = performance.now() - DEMO_SCENES[i].start;
+    setT(DEMO_SCENES[i].start);
+  };
+
+  const sceneIdx = demoSceneAt(t);
+  const chips = DEMO_CHIPS[sceneIdx];
+  const sceneEnd = DEMO_SCENES[sceneIdx + 1] ? DEMO_SCENES[sceneIdx + 1].start : DEMO_LOOP_MS;
+  const sceneProgress = clamp01((t - DEMO_SCENES[sceneIdx].start) / (sceneEnd - DEMO_SCENES[sceneIdx].start));
+  const wrapFade = t > DEMO_LOOP_MS - 700 ? 'opacity-0' : 'opacity-100';
+
+  return (
+    <div className="relative mx-auto w-[292px] sm:w-[312px]">
+      {/* Sonar rings + glow */}
+      <div className="pointer-events-none absolute left-1/2 top-[44%] -z-10 h-[360px] w-[360px] -translate-x-1/2 -translate-y-1/2" aria-hidden="true">
+        {[0, 1, 2].map((i) => (
+          <span key={i} className="sx-ring absolute inset-0 rounded-full border border-emerald-300/30" style={{ animationDelay: `${i * 1.6}s` }} />
+        ))}
+        <span className="absolute inset-10 rounded-full bg-emerald-400/20 blur-3xl" />
+      </div>
+
+      <div className="sx-float relative">
+        {/* Hardware buttons */}
+        <span className="absolute -left-[3px] top-[110px] h-9 w-[3px] rounded-l bg-slate-700" aria-hidden="true" />
+        <span className="absolute -left-[3px] top-[160px] h-14 w-[3px] rounded-l bg-slate-700" aria-hidden="true" />
+        <span className="absolute -right-[3px] top-[140px] h-20 w-[3px] rounded-r bg-slate-700" aria-hidden="true" />
+
+        <div className="relative rounded-[46px] bg-gradient-to-b from-slate-600 via-slate-800 to-slate-900 p-[3px] shadow-[0_50px_100px_-20px_rgba(0,0,0,0.8),0_0_0_1px_rgba(255,255,255,0.08)]">
+          <div className="rounded-[43px] bg-black p-[8px]">
+            <div className={`transition-opacity duration-500 ${wrapFade}`}>
+              <PhoneScreen t={t} />
+            </div>
+          </div>
+          <div className="pointer-events-none absolute inset-0 rounded-[46px] bg-gradient-to-br from-white/15 via-transparent to-transparent opacity-60" />
+        </div>
+
+        {/* Floating context chips */}
+        {chips.map((c, i) => {
+          const Icon = c.icon;
+          return (
+            <div
+              key={`${sceneIdx}-${i}`}
+              className={`sx-chip absolute hidden items-center gap-2 whitespace-nowrap rounded-2xl border border-white/15 bg-white/10 px-3.5 py-2 text-xs font-semibold text-white shadow-[0_12px_30px_-8px_rgba(0,0,0,0.5)] backdrop-blur-xl md:flex ${
+                i === 0 ? '-left-12 top-28 lg:-left-24' : '-right-10 bottom-44 lg:-right-24'
+              }`}
+              style={{ animationDelay: `${i * 140}ms` }}
+            >
+              <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-emerald-400/20 text-emerald-300"><Icon className="h-3.5 w-3.5" /></span>
+              {c.text}
+            </div>
+          );
+        })}
+      </div>
+
+      {/* Scene stepper */}
+      <div className="mt-8 grid grid-cols-4 gap-2">
+        {DEMO_SCENES.map((s, i) => {
+          const done = i < sceneIdx;
+          const active = i === sceneIdx;
+          return (
+            <button key={s.label} type="button" onClick={() => jump(i)} className="group text-left" aria-label={`Show step ${i + 1}: ${s.label}`} aria-current={active ? 'step' : undefined}>
+              <div className="h-[3px] overflow-hidden rounded-full bg-white/15">
+                <div className="h-full rounded-full bg-emerald-400" style={{ width: done ? '100%' : active ? `${sceneProgress * 100}%` : '0%' }} />
+              </div>
+              <div className={`mt-2 text-[11px] font-medium transition-colors ${active ? 'text-white' : 'text-white/40 group-hover:text-white/70'}`}>{s.label}</div>
+            </button>
+          );
+        })}
       </div>
     </div>
   );
@@ -948,7 +1356,7 @@ function BackendNote({ onDismiss, tone = 'light' }) {
       role="status"
       className={`pop-in flex items-start gap-2.5 rounded-xl border px-3.5 py-2.5 text-xs ${
         tone === 'dark'
-          ? 'border-amber-300/30 bg-amber-300/10 text-amber-100'
+          ? 'border-amber-300/30 bg-slate-900/80 text-amber-100 shadow-2xl backdrop-blur-xl'
           : 'border-amber-200 bg-amber-50 text-amber-900'
       }`}
     >
@@ -969,87 +1377,189 @@ function BackendNote({ onDismiss, tone = 'light' }) {
 }
 
 function SplashOnboarding({ onEnterDashboard, backendNote }) {
+  const [leaving, setLeaving] = useState(false);
+  const leaveTimer = useRef(null);
+  const stageRef = useRef(null);
+
+  useEffect(() => () => clearTimeout(leaveTimer.current), []);
+
+  const go = (tab) => {
+    if (leaving) return;
+    setLeaving(true);
+    leaveTimer.current = setTimeout(() => onEnterDashboard(tab), 480);
+  };
+
+  const onMove = (e) => {
+    const el = stageRef.current;
+    if (!el || e.pointerType === 'touch') return;
+    const x = e.clientX / window.innerWidth - 0.5;
+    const y = e.clientY / window.innerHeight - 0.5;
+    el.style.setProperty('--ry', `${(x * 12).toFixed(2)}deg`);
+    el.style.setProperty('--rx', `${(-y * 8).toFixed(2)}deg`);
+  };
+
+  const words = [['Missing', 'a', 'part?'], ['Found', 'in', 'minutes.']];
+  let wi = 0;
+
   return (
-    <div className="relative min-h-screen w-full overflow-hidden bg-slate-950 font-sans text-white antialiased">
-      {/* Backdrop */}
+    <div
+      onPointerMove={onMove}
+      className={`sx-root relative min-h-screen w-full overflow-hidden bg-[#050b14] font-sans text-white antialiased ${leaving ? 'sx-leave' : ''}`}
+    >
+      <style>{`
+        .sx-root { transition: opacity .48s ease, transform .6s cubic-bezier(.22,1,.36,1), filter .48s ease; }
+        .sx-root.sx-leave { opacity: 0; transform: scale(1.035); filter: blur(10px); pointer-events: none; }
+        .sx-noise { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.55'/%3E%3C/svg%3E"); opacity: .08; mix-blend-mode: overlay; }
+        @keyframes sx-drift-a { from { transform: translate3d(0,0,0) scale(1); } to { transform: translate3d(90px,60px,0) scale(1.18); } }
+        @keyframes sx-drift-b { from { transform: translate3d(0,0,0) scale(1.1); } to { transform: translate3d(-80px,-50px,0) scale(0.92); } }
+        @keyframes sx-drift-c { from { transform: translate3d(0,0,0); } to { transform: translate3d(-60px,70px,0); } }
+        .sx-blob-a { animation: sx-drift-a 18s ease-in-out infinite alternate; }
+        .sx-blob-b { animation: sx-drift-b 22s ease-in-out infinite alternate; }
+        .sx-blob-c { animation: sx-drift-c 26s ease-in-out infinite alternate; }
+        @keyframes sx-rise { from { opacity: 0; transform: translateY(22px); } to { opacity: 1; transform: translateY(0); } }
+        .sx-rise { animation: sx-rise .9s cubic-bezier(.22,1,.36,1) both; }
+        @keyframes sx-word { from { opacity: 0; transform: translateY(.55em) rotateX(-40deg); filter: blur(10px); } to { opacity: 1; transform: none; filter: blur(0); } }
+        .sx-word { display: inline-block; animation: sx-word .95s cubic-bezier(.22,1,.36,1) both; transform-origin: 50% 100%; }
+        @keyframes sx-grad { from { background-position: 0% 50%; } to { background-position: 200% 50%; } }
+        .sx-grad-text { background-image: linear-gradient(90deg,#6ee7b7,#7dd3fc,#818cf8,#6ee7b7); background-size: 200% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; animation: sx-grad 7s linear infinite; }
+        @keyframes sx-sheen { 0% { transform: translateX(-140%) skewX(-18deg); } 55%,100% { transform: translateX(420%) skewX(-18deg); } }
+        .sx-sheen { animation: sx-sheen 3.4s ease-in-out infinite; left: 0; }
+        .sx-cta { position: relative; overflow: hidden; }
+        .sx-cta::after { content: ''; position: absolute; inset: 0; background: linear-gradient(110deg, transparent 35%, rgba(5,150,105,.22) 50%, transparent 65%); transform: translateX(-130%); animation: sx-cta-sweep 3.6s ease-in-out infinite; }
+        @keyframes sx-cta-sweep { 0% { transform: translateX(-130%); } 45%,100% { transform: translateX(130%); } }
+        @keyframes sx-cta-glow { 0%,100% { box-shadow: 0 14px 50px -12px rgba(110,231,183,.55), 0 0 0 0 rgba(110,231,183,.35); } 50% { box-shadow: 0 18px 60px -10px rgba(125,211,252,.6), 0 0 0 12px rgba(110,231,183,0); } }
+        .sx-cta-glow { animation: sx-cta-glow 2.8s ease-in-out infinite; }
+        .sx-tilt { transform: perspective(1400px) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg)); transition: transform .35s cubic-bezier(.22,1,.36,1); will-change: transform; }
+        @keyframes sx-float { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-10px); } }
+        .sx-float { animation: sx-float 7s ease-in-out infinite; }
+        @keyframes sx-ring { 0% { transform: scale(.55); opacity: .6; } 100% { transform: scale(1.5); opacity: 0; } }
+        .sx-ring { animation: sx-ring 4.8s cubic-bezier(.22,1,.36,1) infinite; }
+        @keyframes sx-chip { from { opacity: 0; transform: translateY(14px) scale(.92); filter: blur(6px); } to { opacity: 1; transform: none; filter: blur(0); } }
+        .sx-chip { animation: sx-chip .7s cubic-bezier(.22,1,.36,1) both; }
+        @keyframes sx-chip-swap { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: none; } }
+        .sx-chip-swap { animation: sx-chip-swap .45s cubic-bezier(.22,1,.36,1) both; }
+        .sx-row { display: grid; grid-template-rows: 1fr; }
+        .sx-row > div { min-height: 0; overflow: hidden; }
+        @keyframes sx-row-in { from { grid-template-rows: 0fr; opacity: 0; } to { grid-template-rows: 1fr; opacity: 1; } }
+        .sx-row-fresh { animation: sx-row-in .6s cubic-bezier(.22,1,.36,1) both; }
+        @keyframes sx-bubble-in { from { transform: translateY(14px) scale(.94); } to { transform: none; } }
+        .sx-bubble-fresh { animation: sx-bubble-in .55s cubic-bezier(.22,1,.36,1) both; }
+        @keyframes sx-dot { 0%,60%,100% { transform: translateY(0); opacity: .5; } 30% { transform: translateY(-3px); opacity: 1; } }
+        .sx-dot { animation: sx-dot 1.1s ease-in-out infinite; }
+        @keyframes sx-caret { 50% { opacity: 0; } }
+        .sx-caret { animation: sx-caret 1s steps(1) infinite; }
+        @keyframes sx-ripple { from { transform: translate(-50%,-50%) scale(.2); opacity: .9; } to { transform: translate(-50%,-50%) scale(3.4); opacity: 0; } }
+        .sx-ripple { animation: sx-ripple .65s ease-out both; }
+        @keyframes sx-pulse { 0% { transform: scale(.6); opacity: .9; } 100% { transform: scale(1.8); opacity: 0; } }
+        .sx-pulse { animation: sx-pulse 1.6s ease-out infinite; }
+        .sx-sheen-host .sx-sheen { animation-duration: 2.8s; }
+        @media (prefers-reduced-motion: reduce) {
+          .sx-root *, .sx-root *::before, .sx-root *::after { animation: none !important; transition-duration: .01ms !important; }
+          .sx-root .sx-word, .sx-root .sx-rise, .sx-root .sx-chip { opacity: 1 !important; filter: none !important; }
+        }
+      `}</style>
+
+      {/* Atmosphere */}
       <div className="pointer-events-none absolute inset-0" aria-hidden="true">
-        <div className="absolute -left-40 -top-40 h-[34rem] w-[34rem] rounded-full bg-emerald-500/25 blur-[120px]" />
-        <div className="absolute -right-40 top-1/3 h-[36rem] w-[36rem] rounded-full bg-blue-600/25 blur-[130px]" />
+        <div className="sx-blob-a absolute -left-48 -top-48 h-[40rem] w-[40rem] rounded-full bg-emerald-500/25 blur-[130px]" />
+        <div className="sx-blob-b absolute -right-48 top-1/4 h-[42rem] w-[42rem] rounded-full bg-blue-600/30 blur-[140px]" />
+        <div className="sx-blob-c absolute bottom-[-18rem] left-1/3 h-[34rem] w-[34rem] rounded-full bg-indigo-500/20 blur-[130px]" />
         <div
-          className="absolute inset-0 opacity-60"
+          className="absolute inset-0"
           style={{
-            backgroundImage: 'radial-gradient(rgba(255,255,255,0.07) 1px, transparent 1px)',
-            backgroundSize: '26px 26px',
-            maskImage: 'radial-gradient(ellipse 70% 60% at 50% 40%, #000 30%, transparent 100%)',
-            WebkitMaskImage: 'radial-gradient(ellipse 70% 60% at 50% 40%, #000 30%, transparent 100%)',
+            backgroundImage: 'linear-gradient(rgba(255,255,255,0.045) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.045) 1px, transparent 1px)',
+            backgroundSize: '64px 64px',
+            maskImage: 'radial-gradient(ellipse 75% 65% at 50% 38%, #000 25%, transparent 100%)',
+            WebkitMaskImage: 'radial-gradient(ellipse 75% 65% at 50% 38%, #000 25%, transparent 100%)',
           }}
         />
+        <div className="sx-noise absolute inset-0" />
       </div>
 
       <div className="relative mx-auto flex min-h-screen max-w-6xl flex-col px-5 sm:px-8">
         {/* Top bar */}
-        <header className="flex items-center justify-between py-6">
+        <header className="sx-rise flex items-center justify-between py-6" style={{ animationDelay: '.05s' }}>
           <div className="flex items-center gap-2.5">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-white text-slate-900">
+            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-white text-slate-900 shadow-[0_8px_24px_-6px_rgba(255,255,255,0.4)]">
               <Activity className="h-4 w-4" />
             </div>
             <span className="text-sm font-semibold tracking-tight">Spare Part Agent</span>
           </div>
           <button
             type="button"
-            onClick={() => onEnterDashboard('operations')}
-            className="hidden items-center gap-1.5 rounded-full border border-white/15 px-4 py-2 text-xs font-medium text-white/80 transition-colors hover:bg-white/10 sm:inline-flex"
+            onClick={() => go('operations')}
+            className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/5 px-4 py-2 text-xs font-medium text-white/80 backdrop-blur transition-all hover:border-white/30 hover:bg-white/10 hover:text-white"
           >
             Open dashboard <ArrowRight className="h-3.5 w-3.5" />
           </button>
         </header>
 
         {/* Hero */}
-        <main className="grid flex-1 items-center gap-14 pb-16 pt-4 lg:grid-cols-2 lg:gap-10">
-          <div className="anim-fade-up text-center lg:text-left">
-            <div className="mb-6 inline-flex items-center gap-2 rounded-full border border-emerald-400/30 bg-emerald-400/10 px-3.5 py-1.5 text-xs font-medium text-emerald-200">
-              <MessageCircle className="h-3.5 w-3.5" /> Works on WhatsApp
-            </div>
-            <h1 className="text-5xl font-semibold leading-[1.02] tracking-tight sm:text-6xl lg:text-7xl">
-              Missing a part?
-              <span className="block bg-gradient-to-r from-emerald-300 via-sky-300 to-blue-400 bg-clip-text text-transparent">
-                Found in minutes.
+        <main className="grid flex-1 items-center gap-16 pb-14 pt-2 lg:grid-cols-[1.05fr_0.95fr] lg:gap-8">
+          <div className="text-center lg:text-left">
+            <div className="sx-rise mb-7 inline-flex items-center gap-2 rounded-full border border-emerald-300/25 bg-emerald-300/10 px-3.5 py-1.5 text-xs font-medium text-emerald-200 backdrop-blur" style={{ animationDelay: '.12s' }}>
+              <span className="relative flex h-2 w-2">
+                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75" />
+                <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-400" />
               </span>
+              Works on WhatsApp
+            </div>
+
+            <h1 className="text-[3.4rem] font-semibold leading-[1.0] tracking-[-0.035em] sm:text-7xl lg:text-[5.4rem]" style={{ perspective: '600px' }}>
+              {words.map((line, li) => (
+                <span key={li} className="block">
+                  {line.map((w) => {
+                    const i = wi;
+                    wi += 1;
+                    return (
+                      <span key={`${li}-${w}`} className="sx-word" style={{ animationDelay: `${0.22 + i * 0.09}s`, marginRight: '0.22em' }}>
+                        {li === 1 ? <span className="sx-grad-text">{w}</span> : w}
+                      </span>
+                    );
+                  })}
+                </span>
+              ))}
             </h1>
-            <p className="mx-auto mt-6 max-w-md text-lg text-slate-300 lg:mx-0">
-              Send one photo. The agent finds the nearest supplier and tracks delivery.
+
+            <p className="sx-rise mx-auto mt-7 max-w-sm text-xl leading-snug text-slate-300 lg:mx-0" style={{ animationDelay: '.7s' }}>
+              One photo on WhatsApp. We find it, track it, deliver it.
             </p>
 
-            <div className="mt-9 flex flex-col items-center gap-4 sm:flex-row lg:justify-start">
+            <div className="sx-rise mt-10 flex flex-col items-center gap-5 sm:flex-row lg:justify-start" style={{ animationDelay: '.85s' }}>
               <button
                 type="button"
-                onClick={() => onEnterDashboard('operations')}
-                className="pulse-ring group inline-flex w-full items-center justify-center gap-2.5 rounded-full bg-white px-8 py-4 text-base font-semibold text-slate-900 shadow-[0_10px_40px_-10px_rgba(255,255,255,0.5)] transition-all hover:scale-[1.03] hover:bg-emerald-50 sm:w-auto"
+                onClick={() => go('operations')}
+                className="sx-cta sx-cta-glow group inline-flex w-full items-center justify-center gap-3 rounded-full bg-white px-9 py-[18px] text-lg font-semibold text-slate-900 transition-transform duration-300 hover:scale-[1.04] active:scale-[0.98] focus:outline-none focus-visible:ring-4 focus-visible:ring-emerald-300/50 sm:w-auto"
               >
-                Get started
-                <ArrowRight className="h-5 w-5 transition-transform group-hover:translate-x-1" />
+                <span className="relative z-10">Get started</span>
+                <span className="relative z-10 flex h-8 w-8 items-center justify-center rounded-full bg-slate-900 text-white transition-transform duration-300 group-hover:translate-x-1">
+                  <ArrowRight className="h-4 w-4" />
+                </span>
               </button>
               <button
                 type="button"
-                onClick={() => onEnterDashboard('vendors')}
-                className="text-sm font-medium text-slate-400 underline-offset-4 transition-colors hover:text-white hover:underline"
+                onClick={() => go('vendors')}
+                className="text-sm font-medium text-slate-400 underline-offset-[6px] transition-colors hover:text-white hover:underline"
               >
                 Set up vendors &amp; managers
               </button>
             </div>
-
-            {backendNote?.visible && (
-              <div className="mx-auto mt-8 max-w-md text-left lg:mx-0">
-                <BackendNote tone="dark" onDismiss={backendNote.onDismiss} />
-              </div>
-            )}
           </div>
 
-          <div className="anim-fade-up delay-2">
-            <PhoneMockup />
+          <div className="sx-rise" style={{ animationDelay: '.5s' }}>
+            <div ref={stageRef} className="sx-tilt">
+              <PhoneMockup />
+            </div>
           </div>
         </main>
       </div>
+
+      {/* Backend note: floats above content so it never shifts the layout */}
+      {backendNote?.visible && (
+        <div className="fixed inset-x-4 bottom-5 z-30 mx-auto max-w-md">
+          <BackendNote tone="dark" onDismiss={backendNote.onDismiss} />
+        </div>
+      )}
     </div>
   );
 }
@@ -1759,6 +2269,13 @@ export default function App() {
         .animate-fade {
           animation: fadeUp 0.2s ease-out both;
         }
+        @keyframes dashEnter {
+          from { opacity: 0; }
+          to { opacity: 1; }
+        }
+        .dash-enter {
+          animation: dashEnter 0.55s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+        }
       `}</style>
 
       {showSplash ? (
@@ -1795,7 +2312,7 @@ export default function App() {
           backendNote={{ visible: showBackendNote, onDismiss: () => setBackendNoteDismissed(true) }}
         />
       ) : (
-      <>
+      <div className="dash-enter">
       {/* Top Navigation */}
       <header className="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-200">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
@@ -2531,7 +3048,7 @@ export default function App() {
         )}
       </main>
 
-      </>
+      </div>
       )}
 
       <VendorModal isOpen={vendorModalOpen} onClose={() => { setVendorModalOpen(false); setEditingVendor(null); }} initialVendor={editingVendor} onSave={handleSaveVendor} />
