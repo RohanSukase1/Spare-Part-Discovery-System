@@ -110,21 +110,42 @@ async function apiRequest(path, options = {}) {
   return res.json();
 }
 
+const DASHBOARD_CACHE_KEY = 'spare_part_dashboard_cache_v1';
+
+function loadDashboardCache() {
+  try {
+    const raw = window.localStorage.getItem(DASHBOARD_CACHE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    return parsed && Array.isArray(parsed.incidents) ? parsed : null;
+  } catch {
+    return null;
+  }
+}
+
+function saveDashboardCache(data) {
+  try {
+    window.localStorage.setItem(DASHBOARD_CACHE_KEY, JSON.stringify(data));
+  } catch {
+    /* storage unavailable: ignore */
+  }
+}
+
 /**
  * ============================================================================
  * PREVIEW SEED DATA (Matches updated main.py + AWAITING_VALIDATION + quantity)
  * ============================================================================
  */
 const INITIAL_VENDORS = [
-  { id: 1, name: 'Dummy Vendor 1 (P1)', phone: 'dummy_vendor_1@dummy.local', category: 'mechanical', distance_km: 2.0, tier: 1, active: 1 },
-  { id: 2, name: 'Dummy Vendor 2 (P1)', phone: 'dummy_vendor_2@dummy.local', category: 'mechanical', distance_km: 4.5, tier: 1, active: 1 },
-  { id: 3, name: 'Dummy Vendor 3 (P2)', phone: 'dummy_vendor_3@dummy.local', category: 'mechanical', distance_km: 6.5, tier: 2, active: 1 },
-  { id: 4, name: 'Dummy Vendor 4 (P2)', phone: 'dummy_vendor_4@dummy.local', category: 'electrical', distance_km: 8.0, tier: 2, active: 1 },
+  { id: 1, name: 'Sharma Bearing House', phone: '919822014501@c.us', category: 'mechanical', distance_km: 2.0, tier: 1, active: 1 },
+  { id: 2, name: 'Kothrud Industrial Supplies', phone: '919860327718@c.us', category: 'mechanical', distance_km: 4.5, tier: 1, active: 1 },
+  { id: 3, name: 'Bhosari Engineering Stores', phone: '919890455632@c.us', category: 'mechanical', distance_km: 6.5, tier: 2, active: 1 },
+  { id: 4, name: 'Chakan Electricals', phone: '919921068840@c.us', category: 'electrical', distance_km: 8.0, tier: 2, active: 1 },
 ];
 
 const INITIAL_MANAGERS = [
-  { id: 1, name: 'Dummy Manager 1 (Shift A)', phone: 'dummy_manager_1@dummy.local', role: 'shift_manager', assigned_line: 'Line 1', active: 1 },
-  { id: 2, name: 'Dummy Manager 2 (Plant Head)', phone: 'dummy_manager_2@dummy.local', role: 'plant_head', assigned_line: 'All Lines', active: 1 },
+  { id: 1, name: 'Rohan Patil', phone: '919175802219@c.us', role: 'shift_manager', assigned_line: 'Line 1', active: 1 },
+  { id: 2, name: 'Anjali Deshmukh', phone: '919767134405@c.us', role: 'plant_head', assigned_line: 'All Lines', active: 1 },
 ];
 
 function createSeedState() {
@@ -135,7 +156,7 @@ function createSeedState() {
     {
       id: 105,
       manager_id: 1,
-      manager_chat_id: 'dummy_manager_1@dummy.local',
+      manager_chat_id: '919175802219@c.us',
       part_name: 'Deep Groove Ball Bearing 6205-2RS',
       quantity: 2,
       photo_path: null,
@@ -164,7 +185,7 @@ function createSeedState() {
     {
       id: 104,
       manager_id: 1,
-      manager_chat_id: 'dummy_manager_1@dummy.local',
+      manager_chat_id: '919175802219@c.us',
       part_name: 'Servo Drive Cooling Fan 24V (Line 3)',
       quantity: 1,
       photo_path: null,
@@ -189,22 +210,22 @@ function createSeedState() {
       closed_at: null,
       created_at: minAgo(6.5),
       outreach: [
-        { id: 41, incident_id: 104, vendor_id: 1, vendor_name: 'Dummy Vendor 1 (P1)', phone: 'dummy_vendor_1@dummy.local', distance_km: 2.0, wave: 1, priority_tier: 1, status: 'REPLIED', reply_text: 'YES 22 mins, ready at counter', eta_minutes: 22, sent_at: minAgo(5.8), replied_at: minAgo(4.1) },
-        { id: 42, incident_id: 104, vendor_id: 2, vendor_name: 'Dummy Vendor 2 (P1)', phone: 'dummy_vendor_2@dummy.local', distance_km: 4.5, wave: 1, priority_tier: 1, status: 'REPLIED', reply_text: 'YES available, dispatch in 35 mins', eta_minutes: 35, sent_at: minAgo(5.8), replied_at: minAgo(2.9) },
-        { id: 43, incident_id: 104, vendor_id: 3, vendor_name: 'Dummy Vendor 3 (P2)', phone: 'dummy_vendor_3@dummy.local', distance_km: 6.5, wave: 2, priority_tier: 2, status: 'REPLIED', reply_text: 'YES 28 mins backup stock', eta_minutes: 28, sent_at: minAgo(3.8), replied_at: minAgo(2.2) },
+        { id: 41, incident_id: 104, vendor_id: 1, vendor_name: 'Sharma Bearing House', phone: '919822014501@c.us', distance_km: 2.0, wave: 1, priority_tier: 1, status: 'REPLIED', reply_text: 'YES 22 mins, ready at counter', eta_minutes: 22, sent_at: minAgo(5.8), replied_at: minAgo(4.1) },
+        { id: 42, incident_id: 104, vendor_id: 2, vendor_name: 'Kothrud Industrial Supplies', phone: '919860327718@c.us', distance_km: 4.5, wave: 1, priority_tier: 1, status: 'REPLIED', reply_text: 'YES available, dispatch in 35 mins', eta_minutes: 35, sent_at: minAgo(5.8), replied_at: minAgo(2.9) },
+        { id: 43, incident_id: 104, vendor_id: 3, vendor_name: 'Bhosari Engineering Stores', phone: '919890455632@c.us', distance_km: 6.5, wave: 2, priority_tier: 2, status: 'REPLIED', reply_text: 'YES 28 mins backup stock', eta_minutes: 28, sent_at: minAgo(3.8), replied_at: minAgo(2.2) },
       ],
     },
     {
       id: 103,
       manager_id: 1,
-      manager_chat_id: 'dummy_manager_1@dummy.local',
+      manager_chat_id: '919175802219@c.us',
       part_name: 'Proximity Sensor M12 NPN (Conveyor B)',
       quantity: 3,
       photo_path: null,
       ship_photo_path: '/ship_sample.jpg',
       status: 'READY_TO_CLOSE',
       selected_vendor_id: 4,
-      confirmed_by: 'Dummy Manager 1 (Shift A)',
+      confirmed_by: 'Rohan Patil',
       confirmed_at: minAgo(19.0),
       tracking_token: 'a9f3c2e1b4',
       first_lat: 18.5204,
@@ -222,21 +243,21 @@ function createSeedState() {
       closed_at: null,
       created_at: minAgo(27),
       outreach: [
-        { id: 31, incident_id: 103, vendor_id: 1, vendor_name: 'Dummy Vendor 1 (P1)', phone: 'dummy_vendor_1@dummy.local', distance_km: 2.0, wave: 1, priority_tier: 1, status: 'NO_REPLY', reply_text: null, eta_minutes: null, sent_at: minAgo(26.5), replied_at: null },
-        { id: 32, incident_id: 103, vendor_id: 4, vendor_name: 'Dummy Vendor 4 (P2)', phone: 'dummy_vendor_4@dummy.local', distance_km: 8.0, wave: 2, priority_tier: 2, status: 'SELECTED', reply_text: 'In stock, ETA 18 mins', eta_minutes: 18, sent_at: minAgo(24.5), replied_at: minAgo(22.1) },
+        { id: 31, incident_id: 103, vendor_id: 1, vendor_name: 'Sharma Bearing House', phone: '919822014501@c.us', distance_km: 2.0, wave: 1, priority_tier: 1, status: 'NO_REPLY', reply_text: null, eta_minutes: null, sent_at: minAgo(26.5), replied_at: null },
+        { id: 32, incident_id: 103, vendor_id: 4, vendor_name: 'Chakan Electricals', phone: '919921068840@c.us', distance_km: 8.0, wave: 2, priority_tier: 2, status: 'SELECTED', reply_text: 'In stock, ETA 18 mins', eta_minutes: 18, sent_at: minAgo(24.5), replied_at: minAgo(22.1) },
       ],
     },
     {
       id: 102,
       manager_id: 2,
-      manager_chat_id: 'dummy_manager_2@dummy.local',
+      manager_chat_id: '919767134405@c.us',
       part_name: 'Pneumatic Cylinder Seal Kit 50mm',
       quantity: 2,
       photo_path: null,
       ship_photo_path: '/ship_sample.jpg',
       status: 'CLOSED',
       selected_vendor_id: 1,
-      confirmed_by: 'Dummy Manager 2 (Plant Head)',
+      confirmed_by: 'Anjali Deshmukh',
       confirmed_at: minAgo(135),
       tracking_token: 'd41e9a02c7',
       first_lat: 18.5204,
@@ -254,20 +275,20 @@ function createSeedState() {
       closed_at: minAgo(112),
       created_at: minAgo(145),
       outreach: [
-        { id: 21, incident_id: 102, vendor_id: 1, vendor_name: 'Dummy Vendor 1 (P1)', phone: 'dummy_vendor_1@dummy.local', distance_km: 2.0, wave: 1, priority_tier: 1, status: 'SELECTED', reply_text: 'YES 24 mins', eta_minutes: 24, sent_at: minAgo(144), replied_at: minAgo(142.2) },
+        { id: 21, incident_id: 102, vendor_id: 1, vendor_name: 'Sharma Bearing House', phone: '919822014501@c.us', distance_km: 2.0, wave: 1, priority_tier: 1, status: 'SELECTED', reply_text: 'YES 24 mins', eta_minutes: 24, sent_at: minAgo(144), replied_at: minAgo(142.2) },
       ],
     },
     {
       id: 101,
       manager_id: 1,
-      manager_chat_id: 'dummy_manager_1@dummy.local',
+      manager_chat_id: '919175802219@c.us',
       part_name: 'V-Belt B-52 (Compressor Drive)',
       quantity: 4,
       photo_path: null,
       ship_photo_path: '/ship_sample.jpg',
       status: 'CLOSED',
       selected_vendor_id: 2,
-      confirmed_by: 'Dummy Manager 1 (Shift A)',
+      confirmed_by: 'Rohan Patil',
       confirmed_at: minAgo(288),
       tracking_token: 'f7b12c88e0',
       first_lat: 18.5204,
@@ -285,20 +306,20 @@ function createSeedState() {
       closed_at: minAgo(258),
       created_at: minAgo(299),
       outreach: [
-        { id: 11, incident_id: 101, vendor_id: 2, vendor_name: 'Dummy Vendor 2 (P1)', phone: 'dummy_vendor_2@dummy.local', distance_km: 4.5, wave: 1, priority_tier: 1, status: 'SELECTED', reply_text: 'YES 30 mins', eta_minutes: 30, sent_at: minAgo(298), replied_at: minAgo(295.4) },
+        { id: 11, incident_id: 101, vendor_id: 2, vendor_name: 'Kothrud Industrial Supplies', phone: '919860327718@c.us', distance_km: 4.5, wave: 1, priority_tier: 1, status: 'SELECTED', reply_text: 'YES 30 mins', eta_minutes: 30, sent_at: minAgo(298), replied_at: minAgo(295.4) },
       ],
     },
   ];
 
   const logs = [
     { id: 8, incident_id: 105, message: 'Request #105 held in AWAITING_VALIDATION (part="Deep Groove Ball Bearing 6205-2RS", qty=2). Waiting for manager YES.', level: 'info', created_at: minAgo(1.2) },
-    { id: 7, incident_id: 104, message: 'Blocked manager-like command from Dummy Vendor 2 (P1) via Groq role check.', level: 'warning', created_at: minAgo(1.5) },
+    { id: 7, incident_id: 104, message: 'Blocked manager-like command from Kothrud Industrial Supplies via Groq role check.', level: 'warning', created_at: minAgo(1.5) },
     { id: 6, incident_id: 104, message: '1m quote window closed. Ranked 3 responders by priority & lowest ETA; sent list to manager.', level: 'info', created_at: minAgo(1.2) },
-    { id: 5, incident_id: 104, message: 'Dummy Vendor 1 (P1) quoted 22m ("YES 22 mins, ready at counter").', level: 'success', created_at: minAgo(4.1) },
+    { id: 5, incident_id: 104, message: 'Sharma Bearing House quoted 22m ("YES 22 mins, ready at counter").', level: 'success', created_at: minAgo(4.1) },
     { id: 4, incident_id: 103, message: 'First real GPS movement detected (>30m)! Ready for manager to close operation.', level: 'success', created_at: minAgo(0.8) },
-    { id: 3, incident_id: 103, message: 'Dispatch photo received from Dummy Vendor 4 (P2). Live GPS link sent.', level: 'success', created_at: minAgo(16.0) },
-    { id: 2, incident_id: 102, message: 'Operation #102 completed & closed by Dummy Manager 2 (Plant Head) (33m total).', level: 'success', created_at: minAgo(112) },
-    { id: 1, incident_id: 101, message: 'Operation #101 completed & closed by Dummy Manager 1 (Shift A) (41m total).', level: 'success', created_at: minAgo(258) },
+    { id: 3, incident_id: 103, message: 'Dispatch photo received from Chakan Electricals. Live GPS link sent.', level: 'success', created_at: minAgo(16.0) },
+    { id: 2, incident_id: 102, message: 'Operation #102 completed & closed by Anjali Deshmukh (33m total).', level: 'success', created_at: minAgo(112) },
+    { id: 1, incident_id: 101, message: 'Operation #101 completed & closed by Rohan Patil (41m total).', level: 'success', created_at: minAgo(258) },
   ];
 
   return { incidents, vendors: INITIAL_VENDORS, managers: INITIAL_MANAGERS, logs };
@@ -665,7 +686,7 @@ function VendorModal({ isOpen, onClose, initialVendor, onSave }) {
           </div>
           <div>
             <label className="block text-xs font-medium text-slate-700 mb-1">WhatsApp Chat ID / Phone</label>
-            <input type="text" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="91XXXXXXXXXX@c.us or dummy_vendor@dummy.local" className="w-full px-3 py-2 text-sm font-mono border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500" />
+            <input type="text" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="e.g. 919822014501@c.us" className="w-full px-3 py-2 text-sm font-mono border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500" />
           </div>
           <div className="grid grid-cols-2 gap-3">
             <div>
@@ -754,7 +775,7 @@ function ManagerModal({ isOpen, onClose, initialManager, onSave }) {
           </div>
           <div>
             <label className="block text-xs font-medium text-slate-700 mb-1">WhatsApp Chat ID / Phone</label>
-            <input type="text" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="91XXXXXXXXXX@c.us or dummy_manager@dummy.local" className="w-full px-3 py-2 text-sm font-mono border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500" />
+            <input type="text" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="e.g. 919175802219@c.us" className="w-full px-3 py-2 text-sm font-mono border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500" />
           </div>
           <div className="grid grid-cols-2 gap-3">
             <div>
@@ -795,892 +816,257 @@ function ManagerModal({ isOpen, onClose, initialManager, onSave }) {
 
 /**
  * ============================================================================
- * INTRODUCTORY SPLASH SCREEN & ONBOARDING DIRECTORY
+ * INTRODUCTORY SPLASH SCREEN
  * ============================================================================
  */
-const SPLASH_FLOW_STEPS = [
+const PHONE_SCENES = [
   {
-    id: 'request',
-    short: 'Photo Alert',
-    sub: 'WhatsApp',
-    icon: Camera,
-    title: 'Manager sends spare part photo',
-    desc: 'Authorized manager snaps the broken spare part with quantity on WhatsApp. Agent logs it and asks for confirmation.',
-    badge: 'AWAITING_VALIDATION',
-    badgeCls: 'bg-amber-50 text-amber-800 border-amber-200',
-    chatFrom: 'Manager · Shift A',
-    chatText: '[Photo attached] Ball Bearing 6205-2RS broken on Line 3. Need qty 2 urgent.',
-    dashNote: 'Dashboard opens LD-104 & checks authorized role.',
-  },
-  {
-    id: 'confirm',
-    short: 'Agent Confirms',
-    sub: 'Live sync',
-    icon: Bot,
-    title: 'Confirmed & pushed to dashboard',
-    desc: 'Manager replies YES. The dashboard streams the incident immediately with a live summary of what the agent is doing.',
-    badge: 'INITIATED',
-    badgeCls: 'bg-slate-100 text-slate-700 border-slate-200',
-    chatFrom: 'Spare Part Discovery Agent',
-    chatText: 'Confirmed LD-104 (Qty 2). Contacting nearby Priority 1 suppliers now.',
-    dashNote: 'Real-time SSE feed updates manager & admin view.',
-  },
-  {
-    id: 'p1',
-    short: 'P1 Outreach',
-    sub: '2–3 vendors',
-    icon: Send,
-    title: 'Sends 2–3 quick options nearby',
-    desc: 'Primary suppliers receive structured options on WhatsApp. Every sent message is tracked in outreach history.',
-    badge: 'WAITING_P1',
-    badgeCls: 'bg-blue-50 text-blue-700 border-blue-200',
-    chatFrom: 'Spare Part Discovery Agent → P1 Vendors',
-    chatText: 'Urgent: Ball Bearing 6205-2RS (Qty 2). Reply 1) In Stock  2) ETA  3) Out of Stock.',
-    dashNote: '5m SLA timer running (auto-escalate enabled).',
-  },
-  {
-    id: 'escalate',
-    short: 'Auto-Escalate',
-    sub: 'If no reply',
-    icon: Timer,
-    title: 'Checks history & alerts P2 backup',
-    desc: 'If a response arrives in time, it moves straight to verification. If no reply comes in, agent messages backup P2 suppliers automatically.',
-    badge: 'WAITING_P2',
-    badgeCls: 'bg-orange-50 text-orange-700 border-orange-200',
-    chatFrom: 'Spare Part Discovery Agent → P2 Backup',
-    chatText: 'No reply from P1 window. Escalating LD-104 to nearby backup suppliers.',
-    dashNote: 'Outreach history prevents duplicate pings.',
-  },
-  {
-    id: 'eta',
-    short: 'Lowest ETA',
-    sub: 'Ranked list',
-    icon: ListOrdered,
-    title: 'Re-asks shipping time & ranks',
-    desc: 'Agent collects shipping times from replied vendors, ranks fastest ETA first, and transfers approval to the manager + dashboard.',
-    badge: 'MANAGER_APPROVAL',
-    badgeCls: 'bg-indigo-50 text-indigo-700 border-indigo-200',
-    chatFrom: 'Spare Part Discovery Agent → Manager',
-    chatText: 'Ranked Quotes: 1) Vendor 1 — 22m  2) Vendor 3 — 28m  3) Vendor 2 — 35m.',
-    dashNote: 'One-click Finalize picks lowest ship-time vendor.',
-  },
-  {
-    id: 'gps',
-    short: 'GPS & Nudge',
-    sub: 'Live link',
-    icon: Navigation,
-    title: 'Tracks link & nudges if stalled',
-    desc: 'Lowest-ETA vendor receives a live GPS link. If unopened or stuck at the same spot (>30m check), the agent sends a follow-up nudge.',
-    badge: 'IN_TRANSIT',
-    badgeCls: 'bg-emerald-50 text-emerald-700 border-emerald-200',
-    chatFrom: 'Spare Part Discovery Agent → Vendor',
-    chatText: 'Tracking link active. No movement detected yet — please share current status.',
-    dashNote: 'Manager closes operation once part arrives.',
-  },
-];
-
-const HERO_SCENES = [
-  {
-    pill: 'Awaiting Confirm',
-    pillCls: 'bg-amber-50 text-amber-800 border-amber-200',
-    timer: '00:18',
-    label: 'Manager sent photo · Confirming part & qty',
-    step: '1 / 4',
-    pct: 25,
+    chip: 'Request',
     messages: [
-      { who: 'Manager (WhatsApp)', text: 'Bearing 6205-2RS unavailable on Line 3 — Qty 2', tone: 'bg-white border-slate-200 text-slate-800' },
-      { who: 'Agent', text: 'Part & qty verified. Ready to alert P1 suppliers.', tone: 'bg-blue-50 border-blue-200 text-blue-900' },
+      { from: 'me', text: 'Bearing 6205-2RS broke on Line 3. Need 2, urgent.', photo: true, time: '10:42' },
+      { from: 'agent', text: 'Got it. Confirm part and quantity (2)?', time: '10:42' },
+      { from: 'me', text: 'YES', time: '10:43' },
     ],
   },
   {
-    pill: 'P1 Outreach',
-    pillCls: 'bg-blue-50 text-blue-700 border-blue-200',
-    timer: '02:14',
-    label: 'Messaging 2–3 nearby suppliers in parallel',
-    step: '2 / 4',
-    pct: 50,
+    chip: 'Finding',
     messages: [
-      { who: 'Agent → P1 Vendors', text: 'Sent quick options: Stock? Dispatch ETA?', tone: 'bg-slate-900 border-slate-900 text-white' },
-      { who: 'Dummy Vendor 1 (P1)', text: 'In stock — ready in 22 mins', tone: 'bg-emerald-50 border-emerald-200 text-emerald-900' },
+      { from: 'agent', text: 'Confirmed. Asking nearby suppliers now.', time: '10:43' },
+      { from: 'agent', text: 'Sharma Bearing House: in stock, 22 min.', time: '10:45', accent: true },
+      { from: 'agent', text: 'Bhosari Engineering Stores: 28 min.', time: '10:46' },
     ],
   },
   {
-    pill: 'Manager Review',
-    pillCls: 'bg-indigo-50 text-indigo-700 border-indigo-200',
-    timer: '04:06',
-    label: 'Lowest ETA ranked · Awaiting approval',
-    step: '3 / 4',
-    pct: 75,
+    chip: 'On the way',
     messages: [
-      { who: 'Top Match', text: 'Dummy Vendor 1 (P1) · 2.0 km · 22 min ETA', tone: 'bg-emerald-50 border-emerald-200 text-emerald-900' },
-      { who: 'Backup Match', text: 'Dummy Vendor 3 (P2) · 6.5 km · 28 min ETA', tone: 'bg-white border-slate-200 text-slate-700' },
-    ],
-  },
-  {
-    pill: 'In Transit',
-    pillCls: 'bg-emerald-50 text-emerald-700 border-emerald-200',
-    timer: '08:42',
-    label: 'Live GPS link active · Moved >30m verified',
-    step: '4 / 4',
-    pct: 100,
-    messages: [
-      { who: 'Agent → Vendor', text: 'Dispatch photo confirmed. Live GPS link sent.', tone: 'bg-blue-50 border-blue-200 text-blue-900' },
-      { who: 'GPS Watchdog', text: 'Real movement detected. ETA 14 mins remaining.', tone: 'bg-emerald-50 border-emerald-200 text-emerald-900' },
+      { from: 'agent', text: 'Fastest: Sharma Bearing House, 22 min. Approve?', time: '10:47' },
+      { from: 'me', text: 'Approved', time: '10:47' },
+      { from: 'agent', text: 'Live tracking started. Arriving in 14 min.', time: '10:49', accent: true },
     ],
   },
 ];
 
-function SplashOnboarding({
-  managers,
-  vendors,
-  onEnterDashboard,
-  onAddManager,
-  onEditManager,
-  onToggleManager,
-  onDeleteManager,
-  onAddVendor,
-  onEditVendor,
-  onToggleVendor,
-  onDeleteVendor,
-  onImportCsv,
-  showToast,
-}) {
-  const [heroIdx, setHeroIdx] = useState(0);
-  const [activeFlowIdx, setActiveFlowIdx] = useState(0);
-  const [isAutoPlaying, setIsAutoPlaying] = useState(false);
-  const [activeDirTab, setActiveDirTab] = useState('managers');
-  const [dirSearch, setDirSearch] = useState('');
-  const [dirFilter, setDirFilter] = useState('all');
-  const [simOpen, setSimOpen] = useState(false);
-  const [simLogs, setSimLogs] = useState([]);
-  const simTimersRef = useRef([]);
-  const splashCsvRef = useRef(null);
+function PhoneMockup() {
+  const [scene, setScene] = useState(0);
+  const [shown, setShown] = useState(0);
 
   useEffect(() => {
-    const id = setInterval(() => {
-      setHeroIdx((prev) => (prev + 1) % HERO_SCENES.length);
-    }, 3400);
-    return () => clearInterval(id);
-  }, []);
-
-  useEffect(() => {
-    if (!isAutoPlaying) return undefined;
-    const id = setInterval(() => {
-      setActiveFlowIdx((prev) => (prev + 1) % SPLASH_FLOW_STEPS.length);
-    }, 2800);
-    return () => clearInterval(id);
-  }, [isAutoPlaying]);
-
-  useEffect(() => {
-    const els = document.querySelectorAll('.scroll-reveal');
-    if (typeof IntersectionObserver === 'undefined') {
-      els.forEach((el) => el.classList.add('is-visible'));
-      return undefined;
+    setShown(0);
+    const total = PHONE_SCENES[scene].messages.length;
+    const timers = [];
+    for (let i = 1; i <= total; i += 1) {
+      timers.push(setTimeout(() => setShown(i), 500 + i * 900));
     }
-    const observer = new IntersectionObserver(
-      (entries) => {
-        entries.forEach((entry) => {
-          if (entry.isIntersecting) {
-            entry.target.classList.add('is-visible');
-            observer.unobserve(entry.target);
-          }
-        });
-      },
-      { threshold: 0.1 }
-    );
-    els.forEach((el) => observer.observe(el));
-    return () => observer.disconnect();
-  }, []);
+    timers.push(setTimeout(() => setScene((s) => (s + 1) % PHONE_SCENES.length), 500 + total * 900 + 2200));
+    return () => timers.forEach(clearTimeout);
+  }, [scene]);
 
-  useEffect(() => () => {
-    simTimersRef.current.forEach((t) => clearTimeout(t));
-  }, []);
-
-  const heroScene = HERO_SCENES[heroIdx];
-  const currentStep = SPLASH_FLOW_STEPS[activeFlowIdx];
-
-  const activeMgrCount = useMemo(() => managers.filter((m) => (m.active ?? 1) === 1).length, [managers]);
-  const activeVndCount = useMemo(() => vendors.filter((v) => (v.active ?? 1) === 1).length, [vendors]);
-
-  const filteredDirManagers = useMemo(() => {
-    const q = dirSearch.trim().toLowerCase();
-    return managers.filter((m) => {
-      if (dirFilter !== 'all' && (m.role || 'shift_manager') !== dirFilter) return false;
-      if (q && !`${m.name} ${m.phone} ${m.assigned_line || ''}`.toLowerCase().includes(q)) return false;
-      return true;
-    });
-  }, [managers, dirSearch, dirFilter]);
-
-  const filteredDirVendors = useMemo(() => {
-    const q = dirSearch.trim().toLowerCase();
-    return [...vendors]
-      .filter((v) => {
-        if (dirFilter !== 'all' && String(v.tier) !== dirFilter) return false;
-        if (q && !`${v.name} ${v.phone} ${v.category || ''}`.toLowerCase().includes(q)) return false;
-        return true;
-      })
-      .sort((a, b) => a.tier - b.tier || a.distance_km - b.distance_km);
-  }, [vendors, dirSearch, dirFilter]);
-
-  const switchTab = (tab) => {
-    setActiveDirTab(tab);
-    setDirSearch('');
-    setDirFilter('all');
-  };
-
-  const handleExportJson = () => {
-    const blob = new Blob([JSON.stringify({ managers, vendors }, null, 2)], { type: 'application/json' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = 'spare_part_directory.json';
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
-    showToast('Exported managers & vendors JSON.');
-  };
-
-  const runSimulation = () => {
-    simTimersRef.current.forEach((t) => clearTimeout(t));
-    simTimersRef.current = [];
-    setSimLogs([]);
-
-    const activeMgr = managers.find((m) => (m.active ?? 1) === 1) || managers[0];
-    const activeP1 = vendors.filter((v) => (v.active ?? 1) === 1 && v.tier === 1);
-    const activeP2 = vendors.filter((v) => (v.active ?? 1) === 1 && v.tier >= 2);
-    const allActiveVnd = [...activeP1, ...activeP2];
-
-    if (!activeMgr || !allActiveVnd.length) {
-      setSimLogs([{ cls: 'text-amber-300', msg: '[WARN] Register at least 1 active manager and 1 active vendor to simulate dispatch.' }]);
-      return;
-    }
-
-    const firstP1 = activeP1[0] || allActiveVnd[0];
-    const fallbackVnd = activeP2[0] || activeP1[1] || firstP1;
-
-    const script = [
-      { t: 100, cls: 'text-slate-300', msg: `[00:01] Incoming WhatsApp photo from ${activeMgr.name}` },
-      { t: 650, cls: 'text-emerald-300', msg: `[00:04] Role verified (DB + Groq). Holding in AWAITING_VALIDATION.` },
-      { t: 1200, cls: 'text-sky-300', msg: `[00:12] Manager replied YES -> Alerting ${activeP1.length || allActiveVnd.length} P1 supplier(s).` },
-      { t: 1850, cls: 'text-amber-300', msg: `[02:10] No reply yet from history -> Escalated to backup ${fallbackVnd.name}.` },
-      { t: 2500, cls: 'text-emerald-300', msg: `[03:05] Lowest ETA ranked: ${firstP1.name} (22m). Sent to dashboard.` },
-      { t: 3150, cls: 'text-indigo-300', msg: `[03:40] Dispatch photo verified. Live GPS link issued to ${firstP1.name}.` },
-      { t: 3750, cls: 'text-emerald-400 font-semibold', msg: `[04:15] Movement >30m confirmed! Ready to close operation.` },
-    ];
-
-    script.forEach((line) => {
-      simTimersRef.current.push(
-        setTimeout(() => {
-          setSimLogs((prev) => [...prev, line]);
-        }, line.t)
-      );
-    });
-  };
-
-  const openSim = () => {
-    setSimOpen(true);
-    runSimulation();
-  };
-
-  const activeSimMgr = managers.find((m) => (m.active ?? 1) === 1) || managers[0];
-  const activeSimP1 = vendors.filter((v) => (v.active ?? 1) === 1 && v.tier === 1);
-  const activeSimP2 = vendors.filter((v) => (v.active ?? 1) === 1 && v.tier >= 2);
-  const allSimVnd = [...activeSimP1, ...activeSimP2];
+  const current = PHONE_SCENES[scene];
 
   return (
-    <div className="min-h-screen w-full overflow-x-hidden bg-[#F7F8FA] text-slate-900 font-sans antialiased">
-      {/* Sticky Top Header */}
-      <header className="sticky top-0 z-40 bg-white/85 backdrop-blur-md border-b border-slate-200/80">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
-          <a href="#top" className="flex items-center gap-2.5 shrink-0 group min-w-0">
-            <div className="w-9 h-9 rounded-xl bg-slate-900 text-white flex items-center justify-center shadow-sm transition-transform duration-300 group-hover:scale-105 shrink-0">
-              <Activity className="w-4 h-4" />
+    <div className="relative mx-auto w-[280px] sm:w-[300px] float-slow">
+      <div className="absolute -inset-10 rounded-full bg-emerald-400/20 blur-3xl" aria-hidden="true" />
+      <div className="relative rounded-[44px] bg-slate-900 p-[10px] shadow-[0_40px_80px_-20px_rgba(2,6,23,0.65)] ring-1 ring-white/10">
+        <div className="absolute left-1/2 top-[18px] z-20 h-[22px] w-[84px] -translate-x-1/2 rounded-full bg-black" />
+        <div className="relative h-[560px] overflow-hidden rounded-[34px] bg-[#0b141a]">
+          {/* WhatsApp header */}
+          <div className="flex items-center gap-2.5 bg-[#1f2c34] px-4 pb-3 pt-10">
+            <div className="flex h-9 w-9 items-center justify-center rounded-full bg-emerald-500 text-white">
+              <Bot className="h-[18px] w-[18px]" />
             </div>
-            <div className="leading-tight min-w-0">
-              <div className="text-sm font-semibold tracking-tight text-slate-900 truncate max-w-[200px] sm:max-w-[360px] lg:max-w-none">
-                Intelligent Spare Part Discovery and Delivery Tracking System
-              </div>
-              <div className="text-[11px] text-slate-500 flex items-center gap-1.5">
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 live-dot" />
-                Groq Agent Operations
+            <div className="min-w-0 flex-1 leading-tight">
+              <div className="truncate text-[13px] font-semibold text-white">Spare Part Agent</div>
+              <div className="flex items-center gap-1 text-[10px] text-emerald-300">
+                <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 live-dot" />
+                online
               </div>
             </div>
-          </a>
-
-          <nav className="hidden xl:flex items-center gap-1 text-sm font-medium text-slate-600 shrink-0">
-            <a href="#flow" className="px-3 py-1.5 rounded-lg hover:text-slate-900 hover:bg-slate-100 transition-colors">Workflow</a>
-            <a href="#upgrades" className="px-3 py-1.5 rounded-lg hover:text-slate-900 hover:bg-slate-100 transition-colors">Safeguards</a>
-            <a href="#register" className="px-3 py-1.5 rounded-lg hover:text-slate-900 hover:bg-slate-100 transition-colors">Setup Directory</a>
-          </nav>
-
-          <div className="flex items-center gap-2 shrink-0">
-            <button
-              type="button"
-              onClick={openSim}
-              className="hidden sm:inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-slate-700 bg-white border border-slate-200 rounded-xl hover:bg-slate-50 transition-all"
-            >
-              <PlayCircle className="w-3.5 h-3.5 text-blue-600" />
-              <span>Simulate Run</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => onEnterDashboard('operations')}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-white bg-slate-900 rounded-xl hover:bg-slate-800 shadow-sm transition-all whitespace-nowrap"
-            >
-              <span>Open Dashboard</span>
-              <ArrowRight className="w-3.5 h-3.5" />
-            </button>
+            <span className="rounded-full bg-white/10 px-2 py-0.5 text-[10px] font-medium text-emerald-200">{current.chip}</span>
           </div>
-        </div>
-      </header>
 
-      {/* HERO / INTRODUCTORY SPLASH SCREEN */}
-      <section id="top" className="relative hero-mesh overflow-hidden">
-        <div className="absolute inset-0 grid-dots pointer-events-none" />
-        <div className="relative max-w-7xl mx-auto px-4 sm:px-6 pt-12 pb-16 lg:pt-20 lg:pb-24">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
-            <div className="lg:col-span-6 space-y-6">
-              <div className="anim-fade-up inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-white border border-slate-200 shadow-xs text-xs font-medium text-slate-700">
-                <span className="w-2 h-2 rounded-full bg-emerald-500 live-dot" />
-                <span>WhatsApp Agent &middot; Real-Time Dashboard</span>
-              </div>
-
-              <h1 className="anim-fade-up delay-1 text-4xl sm:text-5xl lg:text-[3.35rem] font-extrabold tracking-tight text-slate-900 leading-[1.08]">
-                Spare parts out.<br />
-                <span className="text-transparent bg-clip-text bg-gradient-to-r from-blue-600 via-indigo-600 to-emerald-600">
-                  Back in motion fast.
-                </span>
-              </h1>
-
-              <p className="anim-fade-up delay-2 text-base sm:text-lg text-slate-600 leading-relaxed max-w-lg">
-                Snap a part photo on WhatsApp. Our LLM agent alerts nearby suppliers, ranks the fastest ETA, and tracks live dispatch to your floor.
-              </p>
-
-              <div className="anim-fade-up delay-3 flex flex-wrap items-center gap-3 pt-1">
-                <a
-                  href="#register"
-                  className="inline-flex items-center gap-2 px-5 py-3 text-sm font-semibold text-white bg-blue-600 rounded-xl hover:bg-blue-700 shadow-lg shadow-blue-600/20 transition-all hover:-translate-y-0.5"
-                >
-                  <UserPlus className="w-4 h-4" />
-                  <span>Register Managers &amp; Vendors</span>
-                </a>
-                <button
-                  type="button"
-                  onClick={() => onEnterDashboard('operations')}
-                  className="inline-flex items-center gap-2 px-5 py-3 text-sm font-semibold text-slate-800 bg-white border border-slate-200 rounded-xl hover:bg-slate-50 shadow-xs transition-all"
-                >
-                  <LayoutDashboard className="w-4 h-4 text-slate-500" />
-                  <span>Live Dashboard</span>
-                </button>
-              </div>
-
-              <div className="anim-fade-up delay-4 flex flex-wrap items-center gap-x-7 gap-y-3 pt-4 border-t border-slate-200/80">
-                <div>
-                  <div className="text-2xl font-bold text-slate-900 tabular-nums">90m &rarr; 22m</div>
-                  <div className="text-xs text-slate-500">Avg recovery window</div>
-                </div>
-                <div>
-                  <div className="text-2xl font-bold text-slate-900 tabular-nums">5 min</div>
-                  <div className="text-xs text-slate-500">Auto-escalation SLA</div>
-                </div>
-                <div>
-                  <div className="text-2xl font-bold text-slate-900 tabular-nums">Live GPS</div>
-                  <div className="text-xs text-slate-500">Smart stall nudges</div>
-                </div>
-              </div>
-            </div>
-
-            <div className="lg:col-span-6 anim-fade-up delay-2">
-              <div className="relative float-slow">
-                <div className="absolute -inset-4 bg-gradient-to-tr from-blue-500/15 via-indigo-400/10 to-emerald-400/15 rounded-3xl blur-2xl pointer-events-none" />
-                <div className="relative glass-card rounded-3xl border border-slate-200/90 shadow-xl shadow-slate-900/5 overflow-hidden">
-                  <div className="px-5 py-3.5 border-b border-slate-100 flex items-center justify-between bg-white/80">
-                    <div className="flex items-center gap-2">
-                      <span className="w-2.5 h-2.5 rounded-full bg-rose-400" />
-                      <span className="w-2.5 h-2.5 rounded-full bg-amber-400" />
-                      <span className="w-2.5 h-2.5 rounded-full bg-emerald-400" />
-                      <span className="ml-2 text-xs font-mono text-slate-500">LD-104 &middot; Live Preview</span>
-                    </div>
-                    <span className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-medium border transition-all ${heroScene.pillCls}`}>
-                      <span className="w-1.5 h-1.5 rounded-full bg-current live-dot" />
-                      <span>{heroScene.pill}</span>
-                    </span>
-                  </div>
-
-                  <div className="p-5 sm:p-6 space-y-4">
-                    <div className="flex items-center justify-between gap-3 p-3.5 rounded-2xl bg-slate-50 border border-slate-200/70">
-                      <div className="flex items-center gap-3 min-w-0">
-                        <div className="w-10 h-10 rounded-xl bg-slate-900 text-white flex items-center justify-center shrink-0">
-                          <Package className="w-4 h-4" />
-                        </div>
-                        <div className="min-w-0">
-                          <div className="text-sm font-semibold text-slate-900 truncate">Ball Bearing 6205-2RS</div>
-                          <div className="text-xs text-slate-500">Qty 2 &middot; Line 3 &middot; Shift A</div>
-                        </div>
-                      </div>
-                      <div className="text-right shrink-0">
-                        <div className="text-sm font-mono font-semibold text-slate-900 tabular-nums">{heroScene.timer}</div>
-                        <div className="text-[10px] text-slate-400">elapsed</div>
-                      </div>
-                    </div>
-
-                    <div key={heroIdx} className="space-y-2.5 min-h-[144px]">
-                      {heroScene.messages.map((m, i) => (
-                        <div key={i} className={`p-3.5 rounded-2xl border text-xs slide-swap ${m.tone}`}>
-                          <div className="font-semibold opacity-75 mb-1">{m.who}</div>
-                          <div className="leading-relaxed font-medium">{m.text}</div>
-                        </div>
-                      ))}
-                    </div>
-
-                    <div className="pt-2 space-y-2">
-                      <div className="flex items-center justify-between text-[11px] font-medium text-slate-500">
-                        <span>{heroScene.label}</span>
-                        <span className="font-mono text-slate-700">{heroScene.step}</span>
-                      </div>
-                      <div className="h-1.5 w-full bg-slate-100 rounded-full overflow-hidden">
-                        <div className="h-full shimmer-bar rounded-full progress-track-fill" style={{ width: `${heroScene.pct}%` }} />
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* INTERACTIVE WORKFLOW EXPLORER */}
-      <section id="flow" className="max-w-7xl mx-auto px-4 sm:px-6 py-14 sm:py-20">
-        <div className="scroll-reveal flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8">
-          <div>
-            <div className="text-xs font-semibold uppercase tracking-wider text-blue-600 mb-2">End-to-End Flow</div>
-            <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900">From photo alert to doorstep</h2>
-          </div>
-          <button
-            type="button"
-            onClick={() => setIsAutoPlaying((prev) => !prev)}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-white bg-slate-900 rounded-xl hover:bg-slate-800 transition-all self-start sm:self-auto"
+          {/* Chat */}
+          <div
+            className="flex h-[calc(100%-92px)] flex-col justify-end gap-2 px-3 pb-3"
+            style={{ backgroundImage: 'radial-gradient(rgba(255,255,255,0.04) 1px, transparent 1px)', backgroundSize: '18px 18px' }}
           >
-            {isAutoPlaying ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5" />}
-            <span>{isAutoPlaying ? 'Pause Flow' : 'Auto-Play Steps'}</span>
-          </button>
-        </div>
-
-        <div className="scroll-reveal bg-white rounded-3xl border border-slate-200 shadow-xs p-5 sm:p-7 space-y-6">
-          <div className="overflow-x-auto pb-2">
-            <div className="min-w-[680px]">
-              <div className="h-1.5 w-full bg-slate-100 rounded-full overflow-hidden mb-5">
+            {current.messages.slice(0, shown).map((m, i) => (
+              <div key={`${scene}-${i}`} className={`pop-in flex ${m.from === 'me' ? 'justify-end' : 'justify-start'}`}>
                 <div
-                  className="h-full bg-gradient-to-r from-blue-600 to-emerald-500 rounded-full progress-track-fill"
-                  style={{ width: `${((activeFlowIdx + 1) / SPLASH_FLOW_STEPS.length) * 100}%` }}
-                />
-              </div>
-              <div className="grid grid-cols-6 gap-3">
-                {SPLASH_FLOW_STEPS.map((st, idx) => {
-                  const Icon = st.icon;
-                  const isDone = idx < activeFlowIdx;
-                  const isActive = idx === activeFlowIdx;
-                  const ringCls = isActive
-                    ? 'bg-blue-600 text-white border-blue-600 pulse-ring'
-                    : isDone
-                    ? 'bg-emerald-600 text-white border-emerald-600'
-                    : 'bg-white text-slate-400 border-slate-300 hover:border-slate-400';
-                  return (
-                    <button
-                      key={st.id}
-                      type="button"
-                      onClick={() => { setIsAutoPlaying(false); setActiveFlowIdx(idx); }}
-                      className="flex flex-col items-center text-center group focus:outline-none"
-                    >
-                      <div className={`w-10 h-10 rounded-full border-2 flex items-center justify-center transition-all duration-300 ${ringCls}`}>
-                        {isDone ? <Check className="w-4 h-4" /> : <Icon className="w-4 h-4" />}
-                      </div>
-                      <div className={`mt-2.5 text-xs font-semibold ${isActive ? 'text-slate-900' : 'text-slate-600'} group-hover:text-slate-900`}>
-                        {st.short}
-                      </div>
-                      <div className="text-[11px] text-slate-400 mt-0.5">{st.sub}</div>
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-          </div>
-
-          <div key={currentStep.id} className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-center bg-slate-50/90 rounded-2xl border border-slate-200/80 p-5 sm:p-6 slide-swap">
-            <div className="lg:col-span-7 space-y-2.5">
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="text-xs font-mono font-semibold text-slate-400">STEP 0{activeFlowIdx + 1}</span>
-                <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-medium border ${currentStep.badgeCls}`}>
-                  {currentStep.badge}
-                </span>
-              </div>
-              <h3 className="text-lg font-bold text-slate-900">{currentStep.title}</h3>
-              <p className="text-sm text-slate-600 leading-relaxed max-w-xl">{currentStep.desc}</p>
-            </div>
-            <div className="lg:col-span-5 space-y-2.5">
-              <div className="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs">
-                <div className="flex items-center justify-between text-[11px] font-semibold text-slate-500 mb-1.5">
-                  <span>{currentStep.chatFrom}</span>
-                  <MessageCircle className="w-3.5 h-3.5 text-emerald-600" />
-                </div>
-                <div className="text-xs text-slate-800 leading-relaxed">{currentStep.chatText}</div>
-              </div>
-              <div className="flex items-center gap-2 px-3 py-2 rounded-xl bg-white/80 border border-slate-200/70 text-[11px] text-slate-600">
-                <LayoutDashboard className="w-3.5 h-3.5 text-blue-600 shrink-0" />
-                <span>{currentStep.dashNote}</span>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* RECOMMENDED UPGRADES / SAFEGUARDS */}
-      <section id="upgrades" className="max-w-7xl mx-auto px-4 sm:px-6 pb-14 sm:pb-20">
-        <div className="scroll-reveal mb-6">
-          <div className="text-xs font-semibold uppercase tracking-wider text-emerald-600 mb-1.5">Recommended Upgrades</div>
-          <h2 className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900">Built-in guardrails for your draft flow</h2>
-        </div>
-
-        <div className="scroll-reveal grid grid-cols-1 md:grid-cols-3 gap-4">
-          <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs hover:shadow-md transition-all duration-300 hover:-translate-y-0.5">
-            <div className="w-9 h-9 rounded-xl bg-amber-50 border border-amber-200 text-amber-600 flex items-center justify-center mb-3.5">
-              <ShieldCheck className="w-4 h-4" />
-            </div>
-            <h3 className="text-sm font-semibold text-slate-900">Role &amp; Qty Gate</h3>
-            <p className="mt-1.5 text-xs text-slate-600 leading-relaxed">
-              Validates authorized manager identity, part name, and quantity before alerting any vendor.
-            </p>
-          </div>
-
-          <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs hover:shadow-md transition-all duration-300 hover:-translate-y-0.5">
-            <div className="w-9 h-9 rounded-xl bg-violet-50 border border-violet-200 text-violet-600 flex items-center justify-center mb-3.5">
-              <Camera className="w-4 h-4" />
-            </div>
-            <h3 className="text-sm font-semibold text-slate-900">Dispatch Photo Proof</h3>
-            <p className="mt-1.5 text-xs text-slate-600 leading-relaxed">
-              Collects a quick photo of the packed part before issuing the live GPS link to prevent dry runs.
-            </p>
-          </div>
-
-          <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs hover:shadow-md transition-all duration-300 hover:-translate-y-0.5">
-            <div className="w-9 h-9 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-600 flex items-center justify-center mb-3.5">
-              <Navigation className="w-4 h-4" />
-            </div>
-            <h3 className="text-sm font-semibold text-slate-900">Smart &gt;30m GPS Nudge</h3>
-            <p className="mt-1.5 text-xs text-slate-600 leading-relaxed">
-              Auto-messages only if the vendor ignores the link or stays within 30m of start coordinates.
-            </p>
-          </div>
-        </div>
-      </section>
-
-      {/* ONBOARDING: REGISTER MANAGERS & VENDORS */}
-      <section id="register" className="max-w-7xl mx-auto px-4 sm:px-6 pb-20">
-        <div className="scroll-reveal bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden">
-          <div className="px-5 sm:px-7 py-5 border-b border-slate-200/80 flex flex-col lg:flex-row lg:items-center justify-between gap-4 bg-gradient-to-r from-white via-white to-slate-50/80">
-            <div>
-              <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-blue-600 mb-1">
-                <Database className="w-3.5 h-3.5" />
-                <span>Step 1 &middot; Initial Directory Setup</span>
-              </div>
-              <h2 className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900">Register managers &amp; vendors</h2>
-            </div>
-
-            <div className="inline-flex p-1 rounded-xl bg-slate-100 border border-slate-200/80 self-start lg:self-auto" role="tablist">
-              <button
-                type="button"
-                role="tab"
-                aria-selected={activeDirTab === 'managers'}
-                onClick={() => switchTab('managers')}
-                className={`tab-pill inline-flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-semibold ${
-                  activeDirTab === 'managers' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600 hover:text-slate-900'
-                }`}
-              >
-                <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
-                <span>Managers</span>
-                <span className="px-1.5 py-0.5 rounded-full bg-slate-100 text-slate-600 tabular-nums text-[11px]">{managers.length}</span>
-              </button>
-              <button
-                type="button"
-                role="tab"
-                aria-selected={activeDirTab === 'vendors'}
-                onClick={() => switchTab('vendors')}
-                className={`tab-pill inline-flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-semibold ${
-                  activeDirTab === 'vendors' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600 hover:text-slate-900'
-                }`}
-              >
-                <Users className="w-3.5 h-3.5 text-blue-600" />
-                <span>Vendors</span>
-                <span className="px-1.5 py-0.5 rounded-full bg-slate-200/70 text-slate-600 tabular-nums text-[11px]">{vendors.length}</span>
-              </button>
-            </div>
-          </div>
-
-          <div className="px-5 sm:px-7 py-4 border-b border-slate-100 flex flex-col md:flex-row md:items-center justify-between gap-3 bg-slate-50/50">
-            <div className="flex flex-wrap items-center gap-2.5 flex-1">
-              <div className="relative flex-1 min-w-[200px] max-w-sm">
-                <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-                <input
-                  type="text"
-                  value={dirSearch}
-                  onChange={(e) => setDirSearch(e.target.value)}
-                  placeholder="Search name, WhatsApp ID..."
-                  className="w-full pl-9 pr-3 py-2 text-xs sm:text-sm bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all"
-                />
-              </div>
-              <select
-                value={dirFilter}
-                onChange={(e) => setDirFilter(e.target.value)}
-                className="px-3 py-2 text-xs sm:text-sm bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
-              >
-                {activeDirTab === 'managers' ? (
-                  <>
-                    <option value="all">All Roles</option>
-                    <option value="shift_manager">Shift Manager</option>
-                    <option value="maintenance_lead">Maintenance Lead</option>
-                    <option value="plant_head">Plant Head</option>
-                  </>
-                ) : (
-                  <>
-                    <option value="all">All Priorities</option>
-                    <option value="1">Priority 1</option>
-                    <option value="2">Priority 2</option>
-                    <option value="3">Priority 3</option>
-                  </>
-                )}
-              </select>
-            </div>
-
-            <div className="flex flex-wrap items-center gap-2">
-              {activeDirTab === 'vendors' && (
-                <>
-                  <input ref={splashCsvRef} type="file" accept=".csv,.txt" onChange={onImportCsv} className="hidden" />
-                  <button
-                    type="button"
-                    onClick={() => splashCsvRef.current?.click()}
-                    className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium text-slate-700 bg-white border border-slate-200 rounded-xl hover:bg-slate-50 transition-colors"
-                  >
-                    <Upload className="w-3.5 h-3.5" />
-                    <span>Import CSV</span>
-                  </button>
-                </>
-              )}
-              <button
-                type="button"
-                onClick={activeDirTab === 'managers' ? onAddManager : onAddVendor}
-                className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-blue-600 rounded-xl hover:bg-blue-700 shadow-sm transition-all"
-              >
-                <Plus className="w-3.5 h-3.5" />
-                <span>{activeDirTab === 'managers' ? 'Add Manager' : 'Add Vendor'}</span>
-              </button>
-            </div>
-          </div>
-
-          <div className="p-5 sm:p-7">
-            {activeDirTab === 'managers' ? (
-              filteredDirManagers.length === 0 ? (
-                <div className="py-12 text-center">
-                  <div className="w-11 h-11 rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center mx-auto mb-3">
-                    <Inbox className="w-5 h-5" />
-                  </div>
-                  <p className="text-sm font-medium text-slate-700">No matching records</p>
-                  <p className="text-xs text-slate-500 mt-1">Try clearing your search or add a new entry above.</p>
-                </div>
-              ) : (
-                <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
-                  {filteredDirManagers.map((m) => {
-                    const active = (m.active ?? 1) === 1;
-                    const isDummy = String(m.phone || '').toLowerCase().endsWith('@dummy.local');
-                    return (
-                      <div key={m.id} className={`bg-white rounded-2xl border border-slate-200 p-5 shadow-xs hover:shadow-md transition-all flex flex-col justify-between gap-4 pop-in ${active ? '' : 'opacity-65'}`}>
-                        <div className="space-y-2.5">
-                          <div className="flex items-start justify-between gap-2">
-                            <div className="min-w-0">
-                              <h3 className="text-sm font-semibold text-slate-900 truncate">{m.name}</h3>
-                              <div className="mt-0.5 text-xs font-mono text-slate-500 flex items-center gap-1.5 truncate">
-                                <Phone className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-                                <span className="truncate">{m.phone}</span>
-                              </div>
-                            </div>
-                            <span className={`text-[11px] font-medium px-2 py-0.5 rounded-full border shrink-0 ${active ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-slate-100 text-slate-500 border-slate-200'}`}>
-                              {active ? 'Authorized' : 'Blocked'}
-                            </span>
-                          </div>
-                          <div className="flex flex-wrap items-center gap-2 text-xs text-slate-600">
-                            <span className="px-2 py-0.5 rounded-md bg-slate-100 capitalize">{(m.role || 'shift_manager').replace(/_/g, ' ')}</span>
-                            <span>{m.assigned_line || 'No line'}</span>
-                            {isDummy && <span className="px-1.5 py-0.5 rounded bg-amber-50 text-amber-700 border border-amber-200 text-[10px]">Placeholder</span>}
-                          </div>
-                        </div>
-                        <div className="pt-3 border-t border-slate-100 flex items-center justify-between">
-                          <button type="button" onClick={() => onToggleManager(m.id)} role="switch" aria-checked={active} className={`relative inline-flex h-5 w-9 items-center rounded-full transition-colors ${active ? 'bg-emerald-600' : 'bg-slate-300'}`}>
-                            <span className={`inline-block h-3.5 w-3.5 rounded-full bg-white transition-transform ${active ? 'translate-x-[18px]' : 'translate-x-1'}`} />
-                          </button>
-                          <div className="flex items-center gap-1.5">
-                            <button type="button" onClick={() => onEditManager(m)} className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-slate-700 bg-white border border-slate-200 rounded-lg hover:bg-slate-50">
-                              <Edit3 className="w-3.5 h-3.5" /><span>Edit</span>
-                            </button>
-                            <button type="button" onClick={() => onDeleteManager(m)} className="inline-flex items-center p-1.5 text-rose-700 bg-white border border-rose-200 rounded-lg hover:bg-rose-50" aria-label="Delete manager">
-                              <Trash2 className="w-3.5 h-3.5" />
-                            </button>
-                          </div>
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              )
-            ) : filteredDirVendors.length === 0 ? (
-              <div className="py-12 text-center">
-                <div className="w-11 h-11 rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center mx-auto mb-3">
-                  <Inbox className="w-5 h-5" />
-                </div>
-                <p className="text-sm font-medium text-slate-700">No matching records</p>
-                <p className="text-xs text-slate-500 mt-1">Try clearing your search or add a new entry above.</p>
-              </div>
-            ) : (
-              <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
-                {filteredDirVendors.map((v) => {
-                  const active = (v.active ?? 1) === 1;
-                  const isDummy = String(v.phone || '').toLowerCase().endsWith('@dummy.local');
-                  return (
-                    <div key={v.id} className={`bg-white rounded-2xl border border-slate-200 p-5 shadow-xs hover:shadow-md transition-all flex flex-col justify-between gap-4 pop-in ${active ? '' : 'opacity-65'}`}>
-                      <div className="space-y-2.5">
-                        <div className="flex items-start justify-between gap-2">
-                          <div className="min-w-0">
-                            <h3 className="text-sm font-semibold text-slate-900 truncate">{v.name}</h3>
-                            <div className="mt-0.5 text-xs font-mono text-slate-500 flex items-center gap-1.5 truncate">
-                              <Phone className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-                              <span className="truncate">{v.phone}</span>
-                            </div>
-                          </div>
-                          <span className={`text-[11px] font-semibold px-2 py-0.5 rounded-md border shrink-0 ${v.tier === 1 ? 'bg-blue-50 text-blue-700 border-blue-200' : 'bg-amber-50 text-amber-700 border-amber-200'}`}>
-                            P{v.tier}
-                          </span>
-                        </div>
-                        <div className="flex flex-wrap items-center gap-2 text-xs text-slate-600">
-                          <span className="px-2 py-0.5 rounded-md bg-slate-100 capitalize">{v.category || 'general'}</span>
-                          <span>{Number(v.distance_km).toFixed(1)} km</span>
-                          {isDummy && <span className="px-1.5 py-0.5 rounded bg-amber-50 text-amber-700 border border-amber-200 text-[10px]">Placeholder</span>}
-                        </div>
-                      </div>
-                      <div className="pt-3 border-t border-slate-100 flex items-center justify-between">
-                        <button type="button" onClick={() => onToggleVendor(v.id)} role="switch" aria-checked={active} className={`relative inline-flex h-5 w-9 items-center rounded-full transition-colors ${active ? 'bg-emerald-600' : 'bg-slate-300'}`}>
-                          <span className={`inline-block h-3.5 w-3.5 rounded-full bg-white transition-transform ${active ? 'translate-x-[18px]' : 'translate-x-1'}`} />
-                        </button>
-                        <div className="flex items-center gap-1.5">
-                          <button type="button" onClick={() => onEditVendor(v)} className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-slate-700 bg-white border border-slate-200 rounded-lg hover:bg-slate-50">
-                            <Edit3 className="w-3.5 h-3.5" /><span>Edit</span>
-                          </button>
-                          <button type="button" onClick={() => onDeleteVendor(v)} className="inline-flex items-center p-1.5 text-rose-700 bg-white border border-rose-200 rounded-lg hover:bg-rose-50" aria-label="Delete vendor">
-                            <Trash2 className="w-3.5 h-3.5" />
-                          </button>
-                        </div>
-                      </div>
+                  className={`max-w-[84%] rounded-2xl px-3 py-2 text-[12.5px] leading-snug shadow-sm ${
+                    m.from === 'me'
+                      ? 'rounded-br-md bg-[#005c4b] text-white'
+                      : m.accent
+                      ? 'rounded-bl-md bg-emerald-400 text-slate-900 font-medium'
+                      : 'rounded-bl-md bg-[#1f2c34] text-slate-100'
+                  }`}
+                >
+                  {m.photo && (
+                    <div className="mb-1.5 flex h-20 items-center justify-center rounded-lg bg-black/30 text-white/70">
+                      <Camera className="h-6 w-6" />
                     </div>
-                  );
-                })}
+                  )}
+                  {m.text}
+                  <div className={`mt-0.5 text-right text-[9px] ${m.accent ? 'text-slate-700' : 'text-white/50'}`}>{m.time}</div>
+                </div>
+              </div>
+            ))}
+            {shown < current.messages.length && (
+              <div className="flex justify-start">
+                <div className="flex gap-1 rounded-2xl rounded-bl-md bg-[#1f2c34] px-3 py-2.5">
+                  {[0, 1, 2].map((d) => (
+                    <span key={d} className="h-1.5 w-1.5 rounded-full bg-white/50 live-dot" style={{ animationDelay: `${d * 0.2}s` }} />
+                  ))}
+                </div>
               </div>
             )}
           </div>
 
-          <div className="px-5 sm:px-7 py-4 border-t border-slate-200/80 bg-slate-50 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div className="flex flex-wrap items-center gap-3 text-xs text-slate-600">
-              <span className="inline-flex items-center gap-1.5">
-                <span className="w-2 h-2 rounded-full bg-emerald-500" />
-                <strong className="font-semibold text-slate-900">{activeMgrCount} active manager{activeMgrCount === 1 ? '' : 's'}</strong>
-              </span>
-              <span className="text-slate-300">&bull;</span>
-              <span className="inline-flex items-center gap-1.5">
-                <span className="w-2 h-2 rounded-full bg-blue-500" />
-                <strong className="font-semibold text-slate-900">{activeVndCount} active vendor{activeVndCount === 1 ? '' : 's'}</strong>
-              </span>
-            </div>
-
-            <div className="flex flex-wrap items-center gap-2">
-              <button type="button" onClick={handleExportJson} className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium text-slate-700 bg-white border border-slate-200 rounded-xl hover:bg-slate-100 transition-colors">
-                <Download className="w-3.5 h-3.5" />
-                <span>Export JSON</span>
-              </button>
-              <button type="button" onClick={openSim} className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-white bg-blue-600 rounded-xl hover:bg-blue-700 shadow-sm transition-all">
-                <Rocket className="w-3.5 h-3.5" />
-                <span>Test Dispatch Flow</span>
-              </button>
-              <button type="button" onClick={() => onEnterDashboard('operations')} className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-emerald-600 rounded-xl hover:bg-emerald-700 shadow-sm transition-all">
-                <LayoutDashboard className="w-3.5 h-3.5" />
-                <span>Enter Operations Dashboard</span>
-              </button>
+          {/* Input bar */}
+          <div className="absolute inset-x-0 bottom-0 flex items-center gap-2 bg-[#0b141a] px-3 pb-4 pt-2">
+            <div className="h-9 flex-1 rounded-full bg-[#1f2c34] px-4 text-[12px] leading-9 text-white/40">Message</div>
+            <div className="flex h-9 w-9 items-center justify-center rounded-full bg-emerald-500 text-white">
+              <Send className="h-4 w-4" />
             </div>
           </div>
         </div>
-      </section>
+      </div>
 
-      <footer className="border-t border-slate-200/80 bg-white">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 py-6 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500">
-          <span>Intelligent Spare Part Discovery and Delivery Tracking System &middot; WhatsApp LLM Agent &amp; Dashboard</span>
-          <span>Aligned with Manager &amp; Vendor schemas</span>
-        </div>
-      </footer>
+      {/* Floating chips */}
+      <div className="pop-in absolute -left-4 top-24 hidden items-center gap-2 rounded-2xl border border-white/10 bg-white/10 px-3 py-2 text-xs font-medium text-white shadow-lg backdrop-blur-md sm:flex lg:-left-14">
+        <Timer className="h-4 w-4 text-emerald-300" /> 22 min ETA
+      </div>
+      <div className="pop-in absolute -right-4 bottom-28 hidden items-center gap-2 rounded-2xl border border-white/10 bg-white/10 px-3 py-2 text-xs font-medium text-white shadow-lg backdrop-blur-md sm:flex lg:-right-14">
+        <Navigation className="h-4 w-4 text-sky-300" /> Live GPS
+      </div>
+    </div>
+  );
+}
 
-      {/* Simulation Preview Modal */}
-      {simOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-[2px] p-4">
-          <div className="bg-white rounded-3xl border border-slate-200 shadow-2xl w-full max-w-2xl overflow-hidden pop-in">
-            <div className="px-6 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50">
-              <div className="flex items-center gap-2">
-                <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 live-dot" />
-                <h3 className="text-sm font-semibold text-slate-900">Live Dispatch Test (Your Registered Team)</h3>
-              </div>
-              <button type="button" onClick={() => setSimOpen(false)} className="p-1 text-slate-400 hover:text-slate-700 rounded-lg hover:bg-slate-200/60">
-                <X className="w-4 h-4" />
+function BackendNote({ onDismiss, tone = 'light' }) {
+  return (
+    <div
+      role="status"
+      className={`pop-in flex items-start gap-2.5 rounded-xl border px-3.5 py-2.5 text-xs ${
+        tone === 'dark'
+          ? 'border-amber-300/30 bg-amber-300/10 text-amber-100'
+          : 'border-amber-200 bg-amber-50 text-amber-900'
+      }`}
+    >
+      <Database className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+      <p className="flex-1 leading-relaxed">
+        <span className="font-semibold">Backend is off</span> due to unavailable resources. Showing the cached version.
+      </p>
+      <button
+        type="button"
+        onClick={onDismiss}
+        aria-label="Dismiss backend notice"
+        className="shrink-0 rounded-md p-0.5 opacity-70 transition-opacity hover:opacity-100"
+      >
+        <X className="h-3.5 w-3.5" />
+      </button>
+    </div>
+  );
+}
+
+function SplashOnboarding({ onEnterDashboard, backendNote }) {
+  return (
+    <div className="relative min-h-screen w-full overflow-hidden bg-slate-950 font-sans text-white antialiased">
+      {/* Backdrop */}
+      <div className="pointer-events-none absolute inset-0" aria-hidden="true">
+        <div className="absolute -left-40 -top-40 h-[34rem] w-[34rem] rounded-full bg-emerald-500/25 blur-[120px]" />
+        <div className="absolute -right-40 top-1/3 h-[36rem] w-[36rem] rounded-full bg-blue-600/25 blur-[130px]" />
+        <div
+          className="absolute inset-0 opacity-60"
+          style={{
+            backgroundImage: 'radial-gradient(rgba(255,255,255,0.07) 1px, transparent 1px)',
+            backgroundSize: '26px 26px',
+            maskImage: 'radial-gradient(ellipse 70% 60% at 50% 40%, #000 30%, transparent 100%)',
+            WebkitMaskImage: 'radial-gradient(ellipse 70% 60% at 50% 40%, #000 30%, transparent 100%)',
+          }}
+        />
+      </div>
+
+      <div className="relative mx-auto flex min-h-screen max-w-6xl flex-col px-5 sm:px-8">
+        {/* Top bar */}
+        <header className="flex items-center justify-between py-6">
+          <div className="flex items-center gap-2.5">
+            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-white text-slate-900">
+              <Activity className="h-4 w-4" />
+            </div>
+            <span className="text-sm font-semibold tracking-tight">Spare Part Agent</span>
+          </div>
+          <button
+            type="button"
+            onClick={() => onEnterDashboard('operations')}
+            className="hidden items-center gap-1.5 rounded-full border border-white/15 px-4 py-2 text-xs font-medium text-white/80 transition-colors hover:bg-white/10 sm:inline-flex"
+          >
+            Open dashboard <ArrowRight className="h-3.5 w-3.5" />
+          </button>
+        </header>
+
+        {/* Hero */}
+        <main className="grid flex-1 items-center gap-14 pb-16 pt-4 lg:grid-cols-2 lg:gap-10">
+          <div className="anim-fade-up text-center lg:text-left">
+            <div className="mb-6 inline-flex items-center gap-2 rounded-full border border-emerald-400/30 bg-emerald-400/10 px-3.5 py-1.5 text-xs font-medium text-emerald-200">
+              <MessageCircle className="h-3.5 w-3.5" /> Works on WhatsApp
+            </div>
+            <h1 className="text-5xl font-semibold leading-[1.02] tracking-tight sm:text-6xl lg:text-7xl">
+              Missing a part?
+              <span className="block bg-gradient-to-r from-emerald-300 via-sky-300 to-blue-400 bg-clip-text text-transparent">
+                Found in minutes.
+              </span>
+            </h1>
+            <p className="mx-auto mt-6 max-w-md text-lg text-slate-300 lg:mx-0">
+              Send one photo. The agent finds the nearest supplier and tracks delivery.
+            </p>
+
+            <div className="mt-9 flex flex-col items-center gap-4 sm:flex-row lg:justify-start">
+              <button
+                type="button"
+                onClick={() => onEnterDashboard('operations')}
+                className="pulse-ring group inline-flex w-full items-center justify-center gap-2.5 rounded-full bg-white px-8 py-4 text-base font-semibold text-slate-900 shadow-[0_10px_40px_-10px_rgba(255,255,255,0.5)] transition-all hover:scale-[1.03] hover:bg-emerald-50 sm:w-auto"
+              >
+                Get started
+                <ArrowRight className="h-5 w-5 transition-transform group-hover:translate-x-1" />
+              </button>
+              <button
+                type="button"
+                onClick={() => onEnterDashboard('vendors')}
+                className="text-sm font-medium text-slate-400 underline-offset-4 transition-colors hover:text-white hover:underline"
+              >
+                Set up vendors &amp; managers
               </button>
             </div>
-            <div className="p-6 space-y-5">
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
-                <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200">
-                  <div className="text-slate-500 mb-1">Initiating Manager</div>
-                  <div className="font-semibold text-slate-900 truncate">{activeSimMgr ? activeSimMgr.name : 'No active manager'}</div>
-                  <div className="font-mono text-[11px] text-slate-500 truncate">{activeSimMgr ? `${activeSimMgr.phone} · ${activeSimMgr.assigned_line || 'Plant'}` : 'Add one in Setup Directory'}</div>
-                </div>
-                <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200">
-                  <div className="text-slate-500 mb-1">Alerting Suppliers</div>
-                  <div className="font-semibold text-slate-900">{allSimVnd.length} active ({activeSimP1.length} P1 / {activeSimP2.length} P2)</div>
-                  <div className="text-[11px] text-slate-500 truncate">{allSimVnd.length ? allSimVnd.map((v) => v.name).slice(0, 2).join(', ') + (allSimVnd.length > 2 ? '...' : '') : 'Add vendors first'}</div>
-                </div>
-              </div>
 
-              <div className="bg-slate-900 text-slate-100 rounded-2xl p-4 font-mono text-xs space-y-2 min-h-[168px] max-h-[240px] overflow-y-auto">
-                {simLogs.map((l, i) => (
-                  <div key={i} className={`${l.cls} pop-in`}>{l.msg}</div>
-                ))}
+            {backendNote?.visible && (
+              <div className="mx-auto mt-8 max-w-md text-left lg:mx-0">
+                <BackendNote tone="dark" onDismiss={backendNote.onDismiss} />
               </div>
-
-              <div className="flex items-center justify-between gap-3 pt-1">
-                <span className="text-xs text-slate-500">Preview uses your active registered records above.</span>
-                <div className="flex items-center gap-2">
-                  <button type="button" onClick={runSimulation} className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-white bg-blue-600 rounded-xl hover:bg-blue-700">
-                    <RotateCw className="w-3.5 h-3.5" />
-                    <span>Run Again</span>
-                  </button>
-                </div>
-              </div>
-            </div>
+            )}
           </div>
-        </div>
-      )}
+
+          <div className="anim-fade-up delay-2">
+            <PhoneMockup />
+          </div>
+        </main>
+      </div>
     </div>
   );
 }
 
 export default function App() {
   const seedRef = useRef(createSeedState());
+  const cacheRef = useRef(loadDashboardCache());
   const [activeTab, setActiveTab] = useState('operations');
   const [showSplash, setShowSplash] = useState(true);
-  const [incidents, setIncidents] = useState(seedRef.current.incidents);
-  const [vendors, setVendors] = useState(seedRef.current.vendors);
-  const [managers, setManagers] = useState(seedRef.current.managers);
-  const [logs, setLogs] = useState(seedRef.current.logs);
-  const [selectedIncidentId, setSelectedIncidentId] = useState(seedRef.current.incidents[0]?.id ?? null);
+  const [incidents, setIncidents] = useState(cacheRef.current?.incidents ?? seedRef.current.incidents);
+  const [vendors, setVendors] = useState(cacheRef.current?.vendors ?? seedRef.current.vendors);
+  const [managers, setManagers] = useState(cacheRef.current?.managers ?? seedRef.current.managers);
+  const [logs, setLogs] = useState(cacheRef.current?.logs ?? seedRef.current.logs);
+  const [selectedIncidentId, setSelectedIncidentId] = useState(
+    (cacheRef.current?.incidents ?? seedRef.current.incidents)[0]?.id ?? null
+  );
+  const [backendNoteDismissed, setBackendNoteDismissed] = useState(false);
 
   // Independently minimizable visual trackers
   const [panels, setPanels] = useState({
@@ -1696,6 +1082,7 @@ export default function App() {
   const [logFilter, setLogFilter] = useState('all');
   const [logSearch, setLogSearch] = useState('');
   const [sseState, setSseState] = useState(LIVE_API_ENABLED ? 'connecting' : 'local');
+  const showBackendNote = LIVE_API_ENABLED && sseState === 'error' && !backendNoteDismissed;
   const [isSyncing, setIsSyncing] = useState(false);
   const [nowMs, setNowMs] = useState(Date.now());
   const [toast, setToast] = useState(null);
@@ -1754,6 +1141,12 @@ export default function App() {
         return dash.incidents?.[0]?.id ?? null;
       });
       setSseState('connected');
+      saveDashboardCache({
+        incidents: dash.incidents || [],
+        logs: dash.logs || [],
+        vendors: vRes.vendors || [],
+        managers: mRes?.managers || [],
+      });
     } catch (err) {
       setSseState('error');
       showToast(`Sync failed: ${err.message}`, 'error');
@@ -1761,6 +1154,10 @@ export default function App() {
       setIsSyncing(false);
     }
   }, [showToast]);
+
+  useEffect(() => {
+    if (sseState === 'connected') setBackendNoteDismissed(false);
+  }, [sseState]);
 
   useEffect(() => {
     if (!LIVE_API_ENABLED) return undefined;
@@ -1849,7 +1246,7 @@ export default function App() {
           o.replied_at && o.sent_at
             ? Math.max(0.2, Number(((new Date(o.replied_at).getTime() - new Date(o.sent_at).getTime()) / 60_000).toFixed(1)))
             : 0;
-        return { vendor: (o.vendor_name || `V${o.vendor_id}`).replace('Dummy ', '').slice(0, 14), replyMin, etaMin: o.eta_minutes ?? 0 };
+        return { vendor: (o.vendor_name || `V${o.vendor_id}`).slice(0, 14), replyMin, etaMin: o.eta_minutes ?? 0 };
       }),
     [rankedOutreach]
   );
@@ -2395,6 +1792,7 @@ export default function App() {
           }
           onImportCsv={handleImportCsv}
           showToast={showToast}
+          backendNote={{ visible: showBackendNote, onDismiss: () => setBackendNoteDismissed(true) }}
         />
       ) : (
       <>
@@ -2480,6 +1878,12 @@ export default function App() {
           </div>
         </div>
       </header>
+
+      {showBackendNote && (
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 pt-4">
+          <BackendNote onDismiss={() => setBackendNoteDismissed(true)} />
+        </div>
+      )}
 
       <main className="max-w-7xl mx-auto px-4 sm:px-6 py-6 pb-16 space-y-6">
         {activeTab === 'operations' && (
