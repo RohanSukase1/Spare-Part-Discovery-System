@@ -3,6 +3,10 @@
 An AI-powered WhatsApp-integrated platform that automates spare part discovery, vendor coordination, quotation collection, and delivery tracking.
 
 The AI Agent manages the procurement workflow, communicates with managers and vendors through WhatsApp, and keeps managers updated through a real-time operations dashboard.
+## Check it out on web
+https://spare-part-discovery-system11.vercel.app/
+## Demo working video 
+https://drive.google.com/file/d/1bWJPSPzuQsyH8zi2-U6bemMO5keVnbHB/view
 
 ## Tech Stack
 

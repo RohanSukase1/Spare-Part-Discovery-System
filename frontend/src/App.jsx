@@ -49,9 +49,14 @@ import {
   Rocket,
   RotateCw,
   Send,
-  Sparkles,
   UserPlus,
   Workflow,
+  Building2,
+  MapPin,
+  Mail,
+  Globe,
+  Factory,
+  BadgeCheck,
 } from 'lucide-react';
 import {
   ResponsiveContainer,
@@ -1295,7 +1300,7 @@ function PhoneMockup() {
         {[0, 1, 2].map((i) => (
           <span key={i} className="sx-ring absolute inset-0 rounded-full border border-emerald-300/30" style={{ animationDelay: `${i * 1.6}s` }} />
         ))}
-        <span className="absolute inset-10 rounded-full bg-emerald-400/20 blur-3xl" />
+        <span className="sx-halo absolute inset-6 rounded-full" />
       </div>
 
       <div className="sx-float relative">
@@ -1324,7 +1329,7 @@ function PhoneMockup() {
               }`}
               style={{ animationDelay: `${i * 140}ms` }}
             >
-              <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-emerald-400/20 text-emerald-300"><Icon className="h-3.5 w-3.5" /></span>
+              <span className={`flex h-6 w-6 items-center justify-center rounded-lg ${CHIP_TONES[sceneIdx]}`}><Icon className="h-3.5 w-3.5" /></span>
               {c.text}
             </div>
           );
@@ -1376,35 +1381,612 @@ function BackendNote({ onDismiss, tone = 'light' }) {
   );
 }
 
+/* ---- SMIL helpers for the "Get started" illustrations ---- */
+const kt = (...a) => a.map((n) => String(Math.round(n * 10000) / 10000)).join(';');
+const winAnim = (t0, t1, dur) => ({
+  attributeName: 'opacity',
+  values: '0;0;1;1;0;0',
+  keyTimes: kt(0, t0, t0 + 0.02, t1, t1 + 0.02, 1),
+  dur: `${dur}s`,
+  repeatCount: 'indefinite',
+});
+
+function TravelDot({ path, t0, t1, dur, color = '#ffffff', r = 3.5 }) {
+  return (
+    <g opacity="0">
+      <circle r={r * 2.4} fill={color} opacity="0.25" />
+      <circle r={r} fill={color} />
+      <animateMotion path={path} dur={`${dur}s`} repeatCount="indefinite" calcMode="linear" keyPoints="0;0;1;1" keyTimes={kt(0, t0, t1, 1)} />
+      <animate {...winAnim(t0 - 0.004, t1, dur)} />
+    </g>
+  );
+}
+
+const SvgCheck = ({ x = 0, y = 0, s = 1, color = '#052e1b', w = 1.8 }) => (
+  <path d="M-3.4 0.2 L-0.9 2.8 L3.6 -2.6" transform={`translate(${x} ${y}) scale(${s})`} fill="none" stroke={color} strokeWidth={w} strokeLinecap="round" strokeLinejoin="round" />
+);
+const SvgCross = ({ x = 0, y = 0, s = 1, color = '#fb7185', w = 1.8 }) => (
+  <path d="M-3.4 -3.4 L3.4 3.4 M3.4 -3.4 L-3.4 3.4" transform={`translate(${x} ${y}) scale(${s})`} fill="none" stroke={color} strokeWidth={w} strokeLinecap="round" />
+);
+
+/* 1 - Register: company, vendors and manager roles */
+function StepArtRegister() {
+  const D = 7;
+  const cards = [
+    { x: 14, label: 'Vendor', tone: '#34d399', d: 0.6 },
+    { x: 88, label: 'Vendor', tone: '#38bdf8', d: 1.2 },
+    { x: 162, label: 'Manager', tone: '#c4b5fd', d: 1.8 },
+  ];
+  const links = ['M120 54 C 120 80, 46 72, 46 100', 'M120 54 L 120 100', 'M120 54 C 120 80, 194 72, 194 100'];
+  return (
+    <svg viewBox="0 0 240 160" className="h-full w-full" aria-hidden="true">
+      <defs>
+        <linearGradient id="sg1" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stopColor="#34d399" />
+          <stop offset="1" stopColor="#0ea5e9" />
+        </linearGradient>
+      </defs>
+      {links.map((d, i) => (
+        <path key={d} d={d} fill="none" stroke="rgba(255,255,255,0.22)" strokeWidth="1.5" strokeDasharray="3 4" strokeLinecap="round">
+          <animate attributeName="stroke-dashoffset" from="14" to="0" dur="1.4s" repeatCount="indefinite" begin={`${i * 0.2}s`} />
+        </path>
+      ))}
+      {/* company */}
+      <g transform="translate(94 6)">
+        <rect width="52" height="48" rx="14" fill="url(#sg1)" />
+        <rect x="12" y="10" width="28" height="30" rx="3" fill="rgba(255,255,255,0.95)" />
+        {[0, 1, 2].map((c) => [0, 1].map((r) => (
+          <rect key={`${c}${r}`} x={16 + c * 8} y={14 + r * 8} width="5" height="5" rx="1" fill="#059669">
+            <animate attributeName="opacity" values="1;0.25;1" dur="2.4s" begin={`${(c + r * 3) * 0.35}s`} repeatCount="indefinite" />
+          </rect>
+        )))}
+        <rect x="22" y="30" width="8" height="10" rx="1.5" fill="#047857" />
+      </g>
+      {/* add */}
+      <g transform="translate(206 24)">
+        <circle r="10" fill="none" stroke="#34d399" strokeWidth="1.5">
+          <animate attributeName="r" values="10;20" dur="1.8s" repeatCount="indefinite" />
+          <animate attributeName="opacity" values="0.6;0" dur="1.8s" repeatCount="indefinite" />
+        </circle>
+        <circle r="10" fill="#34d399" />
+        <path d="M-4.5 0H4.5M0 -4.5V4.5" stroke="#052e1b" strokeWidth="2" strokeLinecap="round" />
+      </g>
+      {/* people */}
+      {cards.map((c, i) => {
+        const a0 = c.d / D;
+        const a1 = (c.d + 0.55) / D;
+        const p0 = (c.d + 0.6) / D;
+        return (
+          <g key={`${c.label}${i}`} transform={`translate(${c.x} 100)`}>
+            <g opacity="0">
+              <animate attributeName="opacity" values="0;0;1;1;0;0" keyTimes={kt(0, a0, a1, 0.9, 0.97, 1)} dur={`${D}s`} repeatCount="indefinite" />
+              <animateTransform attributeName="transform" type="translate" values="0 16;0 16;0 0;0 0;0 16;0 16" keyTimes={kt(0, a0, a1, 0.9, 0.97, 1)} dur={`${D}s`} repeatCount="indefinite" />
+              <rect width="64" height="46" rx="11" fill="rgba(255,255,255,0.07)" stroke="rgba(255,255,255,0.18)" />
+              <circle cx="17" cy="15" r="8" fill={c.tone} />
+              <rect x="30" y="9" width="26" height="4.5" rx="2.25" fill="rgba(255,255,255,0.55)" />
+              <rect x="30" y="18" width="17" height="3.5" rx="1.75" fill="rgba(255,255,255,0.22)" />
+              <rect x="8" y="30" width="48" height="11" rx="5.5" fill={c.tone} opacity="0.2" />
+              <text x="32" y="38.4" textAnchor="middle" fontSize="8.5" fontWeight="700" fill={c.tone}>{c.label}</text>
+              <g>
+                <circle cx="60" cy="3" r="0" fill="#34d399">
+                  <animate attributeName="r" values="0;0;8;6.5;6.5;0;0" keyTimes={kt(0, p0, p0 + 0.04, p0 + 0.07, 0.9, 0.97, 1)} dur={`${D}s`} repeatCount="indefinite" />
+                </circle>
+                <g opacity="0">
+                  <animate attributeName="opacity" values="0;0;1;1;1;0;0" keyTimes={kt(0, p0 + 0.02, p0 + 0.05, p0 + 0.07, 0.9, 0.97, 1)} dur={`${D}s`} repeatCount="indefinite" />
+                  <SvgCheck x={60} y={3} s={0.95} />
+                </g>
+              </g>
+            </g>
+          </g>
+        );
+      })}
+    </svg>
+  );
+}
+
+/* 2 - Request: manager sends the need over WhatsApp, operation starts */
+function StepArtRequest() {
+  const D = 5;
+  return (
+    <svg viewBox="0 0 240 160" className="h-full w-full" aria-hidden="true">
+      <defs>
+        <linearGradient id="sg2" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stopColor="#38bdf8" />
+          <stop offset="1" stopColor="#34d399" />
+        </linearGradient>
+      </defs>
+      {/* phone */}
+      <rect x="18" y="14" width="60" height="132" rx="13" fill="#0b141a" stroke="#38bdf8" strokeOpacity="0.6" strokeWidth="1.5" />
+      <rect x="39" y="20" width="18" height="3.5" rx="1.75" fill="rgba(255,255,255,0.22)" />
+      <rect x="26" y="38" width="30" height="14" rx="6" fill="#202c33" />
+      <rect x="31" y="43" width="18" height="2.5" rx="1.25" fill="rgba(255,255,255,0.4)" />
+      <g opacity="0">
+        <animate {...winAnim(0.06, 0.94, D)} />
+        <rect x="28" y="70" width="42" height="34" rx="9" fill="#005c4b" />
+        <rect x="41" y="77" width="16" height="12" rx="2.8" fill="none" stroke="#fff" strokeWidth="1.6" />
+        <rect x="45" y="74.5" width="8" height="3" rx="1" fill="#fff" />
+        <circle cx="49" cy="83" r="3.2" fill="none" stroke="#fff" strokeWidth="1.5" />
+        <rect x="35" y="94" width="28" height="3" rx="1.5" fill="rgba(255,255,255,0.55)" />
+      </g>
+      {/* message in flight */}
+      <path d="M80 86 C 108 52, 138 120, 160 86" fill="none" stroke="rgba(255,255,255,0.22)" strokeWidth="1.5" strokeDasharray="3 4" strokeLinecap="round">
+        <animate attributeName="stroke-dashoffset" from="14" to="0" dur="1.2s" repeatCount="indefinite" />
+      </path>
+      <TravelDot path="M80 86 C 108 52, 138 120, 160 86" t0={0.2} t1={0.5} dur={D} color="#7dd3fc" r={4} />
+      {/* agent */}
+      {[0, 1.2].map((b) => (
+        <circle key={b} cx="190" cy="86" r="28" fill="none" stroke="#38bdf8" strokeWidth="1.5">
+          <animate attributeName="r" values="28;52" dur="2.4s" begin={`${b}s`} repeatCount="indefinite" />
+          <animate attributeName="opacity" values="0.55;0" dur="2.4s" begin={`${b}s`} repeatCount="indefinite" />
+        </circle>
+      ))}
+      <circle cx="190" cy="86" r="28" fill="url(#sg2)" />
+      <rect x="175" y="75" width="30" height="23" rx="8" fill="rgba(255,255,255,0.96)" />
+      <circle cx="183" cy="85" r="2.8" fill="#0369a1"><animate attributeName="ry" values="2.8;0.4;2.8" dur="3s" repeatCount="indefinite" /></circle>
+      <circle cx="197" cy="85" r="2.8" fill="#0369a1" />
+      <rect x="184" y="91" width="12" height="2.2" rx="1.1" fill="#0369a1" />
+      <path d="M190 75 V68" stroke="#fff" strokeWidth="2" strokeLinecap="round" />
+      <circle cx="190" cy="66" r="3" fill="#fff" />
+      {/* started */}
+      <g opacity="0">
+        <animate {...winAnim(0.52, 0.94, D)} />
+        <circle cx="212" cy="62" r="9" fill="#34d399" />
+        <SvgCheck x={212} y={62} s={1.05} />
+        <rect x="162" y="124" width="56" height="17" rx="8.5" fill="rgba(52,211,153,0.2)" />
+        <text x="190" y="136" textAnchor="middle" fontSize="9.5" fontWeight="700" fill="#6ee7b7">Started</text>
+      </g>
+    </svg>
+  );
+}
+
+/* 3 - Automate: priority vendors, fallback, manager validation, tracking */
+function StepArtAutomate() {
+  const D = 9;
+  const vendors = [
+    { y: 28, label: 'P1', fail: true },
+    { y: 70, label: 'P1', fail: true },
+    { y: 112, label: 'P2', fail: false },
+  ];
+  return (
+    <svg viewBox="0 0 240 160" className="h-full w-full" aria-hidden="true">
+      <defs>
+        <linearGradient id="sg3" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stopColor="#a78bfa" />
+          <stop offset="1" stopColor="#38bdf8" />
+        </linearGradient>
+        <linearGradient id="sg3b" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0" stopColor="#a78bfa" />
+          <stop offset="1" stopColor="#34d399" />
+        </linearGradient>
+      </defs>
+      {/* links */}
+      {vendors.map((v) => (
+        <path key={v.y} d={`M76 70 L162 ${v.y}`} stroke="rgba(255,255,255,0.16)" strokeWidth="1.4" strokeDasharray="3 4" fill="none" />
+      ))}
+      <path d="M56 50 L56 33" stroke="rgba(255,255,255,0.22)" strokeWidth="1.4" strokeDasharray="3 3" fill="none" />
+      {/* manager */}
+      <circle cx="56" cy="20" r="13" fill="rgba(167,139,250,0.18)" stroke="#a78bfa" strokeWidth="1.5" />
+      <path d="M56 12 L63 15 V21 C63 25.5 60 28 56 29.5 C52 28 49 25.5 49 21 V15 Z" fill="none" stroke="#ddd6fe" strokeWidth="1.5" strokeLinejoin="round" />
+      <circle cx="56" cy="20" r="13" fill="rgba(52,211,153,0.2)" stroke="#34d399" strokeWidth="2" opacity="0">
+        <animate {...winAnim(0.64, 0.95, D)} />
+      </circle>
+      <g opacity="0">
+        <animate {...winAnim(0.64, 0.95, D)} />
+        <SvgCheck x={56} y={21} s={1.15} color="#6ee7b7" w={2} />
+      </g>
+      {/* agent */}
+      <circle cx="56" cy="70" r="26" fill="none" stroke="#a78bfa" strokeWidth="1.2">
+        <animate attributeName="r" values="20;38" dur="2.6s" repeatCount="indefinite" />
+        <animate attributeName="opacity" values="0.5;0" dur="2.6s" repeatCount="indefinite" />
+      </circle>
+      <circle cx="56" cy="70" r="20" fill="url(#sg3)" />
+      <rect x="46" y="62" width="20" height="16" rx="5.5" fill="rgba(255,255,255,0.96)" />
+      <circle cx="52" cy="70" r="2" fill="#6d28d9" />
+      <circle cx="60" cy="70" r="2" fill="#6d28d9" />
+      <path d="M56 62 V57" stroke="#fff" strokeWidth="1.6" strokeLinecap="round" />
+      <circle cx="56" cy="55.5" r="2.2" fill="#fff" />
+      {/* vendors */}
+      {vendors.map((v, i) => (
+        <g key={v.y}>
+          <circle cx="176" cy={v.y} r="14" fill="rgba(255,255,255,0.07)" stroke="rgba(255,255,255,0.24)" strokeWidth="1.4" />
+          <text x="176" y={v.y + 3.4} textAnchor="middle" fontSize="9.5" fontWeight="800" fill="rgba(255,255,255,0.85)">{v.label}</text>
+          {v.fail ? (
+            <g opacity="0">
+              <animate {...winAnim(0.17, 0.3, D)} />
+              <circle cx="176" cy={v.y} r="14" fill="rgba(251,113,133,0.2)" stroke="#fb7185" strokeWidth="2" />
+              <SvgCross x={176} y={v.y} s={1.25} />
+            </g>
+          ) : (
+            <g opacity="0">
+              <animate {...winAnim(0.41, 0.95, D)} />
+              <circle cx="176" cy={v.y} r="14" fill="rgba(52,211,153,0.22)" stroke="#34d399" strokeWidth="2" />
+              <SvgCheck x={176} y={v.y + 0.5} s={1.2} color="#6ee7b7" w={2} />
+            </g>
+          )}
+          {i < 2 && <TravelDot path={`M76 70 L162 ${v.y}`} t0={0.05} t1={0.16} dur={D} color="#c4b5fd" r={3} />}
+        </g>
+      ))}
+      {/* fallback to P2, then reply */}
+      <TravelDot path="M76 70 L162 112" t0={0.3} t1={0.4} dur={D} color="#c4b5fd" r={3} />
+      <TravelDot path="M162 112 L76 70" t0={0.44} t1={0.54} dur={D} color="#34d399" r={3.2} />
+      <TravelDot path="M56 50 L56 33" t0={0.56} t1={0.63} dur={D} color="#ddd6fe" r={2.8} />
+      {/* tracking */}
+      <rect x="24" y="144" width="192" height="4" rx="2" fill="rgba(255,255,255,0.12)" />
+      <rect x="24" y="144" width="0" height="4" rx="2" fill="url(#sg3b)">
+        <animate attributeName="width" values="0;0;192;192;0" keyTimes={kt(0, 0.66, 0.94, 0.985, 1)} dur={`${D}s`} repeatCount="indefinite" />
+      </rect>
+      <g opacity="0">
+        <circle r="8" fill="#34d399" opacity="0.25" />
+        <circle r="5" fill="#fff" stroke="#0b141a" strokeWidth="1.5" />
+        <animateMotion path="M24 146 L216 146" dur={`${D}s`} repeatCount="indefinite" calcMode="linear" keyPoints="0;0;1;1" keyTimes={kt(0, 0.66, 0.94, 1)} />
+        <animate {...winAnim(0.65, 0.96, D)} />
+      </g>
+    </svg>
+  );
+}
+
+/* 4 - Control: central dashboard, live logs, revoke */
+function StepArtControl() {
+  const D = 8;
+  const rows = [
+    { y: 44, d: 0.3 },
+    { y: 66, d: 0.9, revoke: true },
+    { y: 88, d: 1.5 },
+  ];
+  const bars = [
+    { x: 24, vals: '30;56;40;62;30', ys: '88;62;78;56;88', c: '#fbbf24' },
+    { x: 40, vals: '50;34;60;44;50', ys: '68;84;58;74;68', c: '#34d399' },
+    { x: 56, vals: '24;46;32;58;24', ys: '94;72;86;60;94', c: '#38bdf8' },
+    { x: 72, vals: '44;62;36;52;44', ys: '74;56;82;66;74', c: '#a78bfa' },
+  ];
+  return (
+    <svg viewBox="0 0 240 160" className="h-full w-full" aria-hidden="true">
+      <rect x="10" y="10" width="220" height="140" rx="14" fill="#0c1526" stroke="rgba(255,255,255,0.12)" />
+      {[24, 34, 44].map((cx) => <circle key={cx} cx={cx} cy="24" r="2.6" fill="rgba(255,255,255,0.28)" />)}
+      <g transform="translate(176 17)">
+        <rect width="42" height="14" rx="7" fill="rgba(52,211,153,0.16)" />
+        <circle cx="10" cy="7" r="2.6" fill="#34d399"><animate attributeName="opacity" values="1;0.3;1" dur="1.4s" repeatCount="indefinite" /></circle>
+        <text x="25" y="10" textAnchor="middle" fontSize="7.5" fontWeight="800" fill="#6ee7b7">LIVE</text>
+      </g>
+      {/* chart */}
+      <rect x="16" y="38" width="76" height="92" rx="9" fill="rgba(255,255,255,0.04)" />
+      {bars.map((b) => (
+        <rect key={b.x} x={b.x} y="88" width="11" height="30" rx="3" fill={b.c}>
+          <animate attributeName="height" values={b.vals} dur="4s" repeatCount="indefinite" />
+          <animate attributeName="y" values={b.ys} dur="4s" repeatCount="indefinite" />
+        </rect>
+      ))}
+      <rect x="22" y="119" width="62" height="1.5" rx="0.75" fill="rgba(255,255,255,0.2)" />
+      {/* logs */}
+      {rows.map((r) => {
+        const a0 = r.d / D;
+        const a1 = (r.d + 0.5) / D;
+        return (
+          <g key={r.y} opacity="0">
+            <animate attributeName="opacity" values="0;0;1;1;0;0" keyTimes={kt(0, a0, a1, 0.93, 0.98, 1)} dur={`${D}s`} repeatCount="indefinite" />
+            <animateTransform attributeName="transform" type="translate" values="28 0;28 0;0 0;0 0;0 0" keyTimes={kt(0, a0, a1, 0.98, 1)} dur={`${D}s`} repeatCount="indefinite" />
+            <rect x="102" y={r.y - 6} width="118" height="19" rx="7" fill="rgba(255,255,255,0.05)" />
+            <circle cx="112" cy={r.y + 3.5} r="3.6" fill="#34d399" />
+            <rect x="122" y={r.y - 1} width="52" height="4.5" rx="2.25" fill="rgba(255,255,255,0.45)" />
+            <rect x="122" y={r.y + 6.5} width="34" height="3" rx="1.5" fill="rgba(255,255,255,0.18)" />
+            <rect x="190" y={r.y + 0.5} width="22" height="6" rx="3" fill="rgba(255,255,255,0.12)" />
+            {r.revoke && (
+              <g opacity="0">
+                <animate {...winAnim(0.72, 0.95, D)} />
+                <rect x="102" y={r.y - 6} width="118" height="19" rx="7" fill="rgba(251,113,133,0.2)" stroke="rgba(251,113,133,0.55)" />
+                <circle cx="112" cy={r.y + 3.5} r="3.6" fill="#fb7185" />
+                <rect x="190" y={r.y + 0.5} width="22" height="6" rx="3" fill="#fb7185" />
+              </g>
+            )}
+          </g>
+        );
+      })}
+      {/* revoke */}
+      <g transform="translate(180 128)">
+        <g>
+          <animateTransform attributeName="transform" type="scale" values="1;1;0.92;1;1" keyTimes={kt(0, 0.655, 0.69, 0.73, 1)} dur={`${D}s`} repeatCount="indefinite" />
+          <rect x="-36" y="-12" width="72" height="24" rx="12" fill="#e11d48" />
+          <SvgCross x={-19} y={0} s={0.85} color="#fff" w={2} />
+          <text x="5" y="3.6" textAnchor="middle" fontSize="10" fontWeight="800" fill="#fff">Revoke</text>
+        </g>
+        <circle r="0" fill="none" stroke="#fda4af" strokeWidth="2" opacity="0">
+          <animate attributeName="r" values="0;0;26;26" keyTimes={kt(0, 0.655, 0.8, 1)} dur={`${D}s`} repeatCount="indefinite" />
+          <animate attributeName="opacity" values="0;0;0.8;0;0" keyTimes={kt(0, 0.655, 0.66, 0.8, 1)} dur={`${D}s`} repeatCount="indefinite" />
+        </circle>
+      </g>
+      {/* cursor */}
+      <g opacity="0">
+        <path d="M0 0 L0 15 L4.2 11.2 L7.2 18 L10 16.8 L7 10.2 L12.5 10.2 Z" fill="#fff" stroke="#0b1220" strokeWidth="1" strokeLinejoin="round" />
+        <animateMotion path="M118 108 L184 130" dur={`${D}s`} repeatCount="indefinite" calcMode="linear" keyPoints="0;0;1;1" keyTimes={kt(0, 0.44, 0.64, 1)} />
+        <animate {...winAnim(0.43, 0.9, D)} />
+      </g>
+    </svg>
+  );
+}
+
+const START_STEPS = [
+  { n: 1, title: 'Register', line: 'Company, vendors and manager roles', accent: 'from-emerald-300 to-teal-400', glow: 'rgba(52,211,153,0.24)', Art: StepArtRegister },
+  { n: 2, title: 'Request', line: 'Manager sends the part need on WhatsApp', accent: 'from-sky-300 to-blue-400', glow: 'rgba(56,189,248,0.24)', Art: StepArtRequest },
+  { n: 3, title: 'Automate', line: 'Priority vendors, manager approval, live tracking', accent: 'from-violet-300 to-indigo-400', glow: 'rgba(167,139,250,0.26)', Art: StepArtAutomate },
+  { n: 4, title: 'Control', line: 'Logs on one live dashboard. Revoke anytime', accent: 'from-amber-300 to-orange-400', glow: 'rgba(251,191,36,0.22)', Art: StepArtControl },
+];
+
+/* ---- Shared backdrop: colour-shifting aurora, light sweep, gears, sparks ---- */
+function gearPath(cx, cy, rOuter, rInner, teeth) {
+  const step = (Math.PI * 2) / teeth;
+  const q = step / 4;
+  const pts = [];
+  for (let i = 0; i < teeth; i += 1) {
+    const a = i * step;
+    pts.push([a - q * 1.25, rInner], [a - q * 0.7, rOuter], [a + q * 0.7, rOuter], [a + q * 1.25, rInner]);
+  }
+  return `M ${pts.map(([ang, r]) => `${(cx + Math.cos(ang) * r).toFixed(1)} ${(cy + Math.sin(ang) * r).toFixed(1)}`).join(' L ')} Z`;
+}
+
+function GearArt({ id }) {
+  return (
+    <svg viewBox="0 0 200 200" className="h-full w-full" aria-hidden="true">
+      <defs>
+        <linearGradient id={id} x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stopColor="#34d399" />
+          <stop offset="0.5" stopColor="#38bdf8" />
+          <stop offset="1" stopColor="#a78bfa" />
+        </linearGradient>
+      </defs>
+      <path d={gearPath(100, 100, 92, 74, 14)} fill="none" stroke={`url(#${id})`} strokeWidth="2.5" strokeLinejoin="round" />
+      <circle cx="100" cy="100" r="52" fill="none" stroke={`url(#${id})`} strokeWidth="1.5" strokeDasharray="4 8" />
+      <circle cx="100" cy="100" r="22" fill="none" stroke={`url(#${id})`} strokeWidth="2.5" />
+    </svg>
+  );
+}
+
+const SPARKS = Array.from({ length: 16 }, (_, i) => ({
+  left: (i * 37 + 11) % 100,
+  size: 2 + (i % 3),
+  dur: 12 + ((i * 7) % 9),
+  delay: -(i * 2.3),
+  tone: ['bg-emerald-300', 'bg-sky-300', 'bg-violet-300'][i % 3],
+}));
+
+function IntroBackdrop() {
+  return (
+    <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
+      <div className="sx-blob sx-blob-a -left-56 -top-56 h-[46rem] w-[46rem]" style={{ background: 'radial-gradient(closest-side, var(--c1), transparent)' }} />
+      <div className="sx-blob sx-blob-b -right-60 top-[12%] h-[50rem] w-[50rem]" style={{ background: 'radial-gradient(closest-side, var(--c2), transparent)' }} />
+      <div className="sx-blob sx-blob-c bottom-[-22rem] left-[28%] h-[44rem] w-[44rem]" style={{ background: 'radial-gradient(closest-side, var(--c3), transparent)' }} />
+      <div className="sx-blob sx-blob-d right-[22%] top-[-14rem] h-[30rem] w-[30rem]" style={{ background: 'radial-gradient(closest-side, var(--c4), transparent)' }} />
+      <div className="sx-sweep" />
+      <div className="sx-gear absolute -right-24 top-[8%] h-[26rem] w-[26rem] opacity-[0.13]"><GearArt id="gg1" /></div>
+      <div className="sx-gear sx-gear-rev absolute -bottom-28 -left-24 h-[22rem] w-[22rem] opacity-[0.1]"><GearArt id="gg2" /></div>
+      <div
+        className="absolute inset-0"
+        style={{
+          backgroundImage: 'linear-gradient(rgba(255,255,255,0.04) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.04) 1px, transparent 1px)',
+          backgroundSize: '64px 64px',
+          maskImage: 'radial-gradient(ellipse 75% 65% at 50% 38%, #000 25%, transparent 100%)',
+          WebkitMaskImage: 'radial-gradient(ellipse 75% 65% at 50% 38%, #000 25%, transparent 100%)',
+        }}
+      />
+      {SPARKS.map((s, i) => (
+        <span key={i} className={`sx-spark absolute bottom-[-12px] rounded-full ${s.tone}`} style={{ left: `${s.left}%`, width: s.size, height: s.size, animationDuration: `${s.dur}s`, animationDelay: `${s.delay}s` }} />
+      ))}
+      <div className="sx-noise absolute inset-0" />
+    </div>
+  );
+}
+
+const CHIP_TONES = [
+  'bg-emerald-400/20 text-emerald-300',
+  'bg-sky-400/20 text-sky-300',
+  'bg-violet-400/20 text-violet-300',
+  'bg-amber-400/20 text-amber-300',
+];
+
+/* ---- Screen 1: hero ---- */
+function HeroScreen({ stageRef, onNext }) {
+  const words = [['Missing', 'a', 'part?'], ['Found', 'in', 'minutes.']];
+  let wi = 0;
+  return (
+    <div className="mx-auto flex min-h-screen max-w-6xl flex-col px-5 sm:px-8">
+      <header className="sx-rise flex items-center justify-between py-6" style={{ animationDelay: '.05s' }}>
+        <div className="flex items-center gap-2.5">
+          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-white text-slate-900 shadow-[0_8px_24px_-6px_rgba(255,255,255,0.4)]">
+            <Activity className="h-4 w-4" />
+          </div>
+          <span className="text-sm font-semibold tracking-tight">Spare Part Agent</span>
+        </div>
+      </header>
+
+      <main className="grid flex-1 items-center gap-16 pb-14 pt-2 lg:grid-cols-[1.05fr_0.95fr] lg:gap-8">
+        <div className="text-center lg:text-left">
+          <div className="sx-rise mb-7 inline-flex items-center gap-2 rounded-full border border-emerald-300/25 bg-emerald-300/10 px-3.5 py-1.5 text-xs font-medium text-emerald-200 backdrop-blur" style={{ animationDelay: '.12s' }}>
+            <span className="relative flex h-2 w-2">
+              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75" />
+              <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-400" />
+            </span>
+            Works on WhatsApp
+          </div>
+
+          <h1 className="text-[3.4rem] font-bold leading-[1.0] tracking-[-0.035em] sm:text-7xl lg:text-[5.4rem]" style={{ perspective: '600px' }}>
+            {words.map((line, li) => (
+              <span key={li} className={`block ${li === 1 ? 'drop-shadow-[0_0_30px_rgba(52,211,153,0.35)]' : ''}`}>
+                {line.map((w) => {
+                  const i = wi;
+                  wi += 1;
+                  return (
+                    <span key={`${li}-${w}`} className="sx-word" style={{ animationDelay: `${0.22 + i * 0.09}s`, marginRight: '0.22em' }}>
+                      {li === 1 ? <span className="sx-grad-text">{w}</span> : w}
+                    </span>
+                  );
+                })}
+              </span>
+            ))}
+          </h1>
+
+          <p className="sx-rise mx-auto mt-7 max-w-sm text-xl font-medium leading-snug text-slate-300 lg:mx-0" style={{ animationDelay: '.7s' }}>
+            One photo on WhatsApp. We find it, track it, deliver it.
+          </p>
+
+          <div className="sx-rise mt-10 flex justify-center lg:justify-start" style={{ animationDelay: '.85s' }}>
+            <span className="sx-cta-ring sx-cta-glow inline-flex w-full rounded-full p-[2.5px] sm:w-auto">
+              <button
+                type="button"
+                onClick={onNext}
+                className="group relative z-10 inline-flex w-full items-center justify-center gap-3 rounded-full bg-white px-9 py-[18px] text-lg font-bold text-slate-900 transition-transform duration-300 hover:scale-[1.03] active:scale-[0.98] focus:outline-none focus-visible:ring-4 focus-visible:ring-emerald-300/50 sm:w-auto"
+              >
+                Get started
+                <span className="flex h-8 w-8 items-center justify-center rounded-full bg-slate-900 text-white transition-transform duration-300 group-hover:translate-x-1">
+                  <ArrowRight className="h-4 w-4" />
+                </span>
+              </button>
+            </span>
+          </div>
+        </div>
+
+        <div className="sx-rise" style={{ animationDelay: '.5s' }}>
+          <div ref={stageRef} className="sx-tilt">
+            <PhoneMockup />
+          </div>
+        </div>
+      </main>
+    </div>
+  );
+}
+
+/* ---- Screen 2: how to get started ---- */
+function GetStartedScreen({ onBack, onTry, backendNote }) {
+  return (
+    <div className="mx-auto flex min-h-screen max-w-7xl flex-col px-5 sm:px-8">
+      <header className="sx-rise flex items-center justify-between py-6" style={{ animationDelay: '.05s' }}>
+        <div className="flex items-center gap-2.5">
+          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-white text-slate-900 shadow-[0_8px_24px_-6px_rgba(255,255,255,0.4)]">
+            <Activity className="h-4 w-4" />
+          </div>
+          <span className="text-sm font-semibold tracking-tight">Spare Part Agent</span>
+        </div>
+        <button
+          type="button"
+          onClick={onBack}
+          className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/5 px-4 py-2 text-xs font-medium text-white/80 backdrop-blur transition-all hover:border-white/30 hover:bg-white/10 hover:text-white"
+        >
+          <svg viewBox="0 0 24 24" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6" /></svg>
+          Back
+        </button>
+      </header>
+
+      <main className="flex flex-1 flex-col items-center justify-center pb-14 pt-2">
+        <h2 className="sx-rise text-center text-[2.7rem] font-bold leading-[1.04] tracking-[-0.03em] sm:text-6xl lg:text-7xl" style={{ animationDelay: '.1s' }}>
+          Get started
+          <span className="block"><span className="sx-grad-text">in 4 steps</span></span>
+        </h2>
+
+        <div className="mt-14 grid w-full gap-5 sm:grid-cols-2 lg:grid-cols-4 lg:gap-8">
+          {START_STEPS.map((s, i) => {
+            const Art = s.Art;
+            return (
+              <div key={s.n} className="sx-step group relative" style={{ animationDelay: `${0.25 + i * 0.14}s` }}>
+                <div className="relative h-full overflow-hidden rounded-[28px] border border-white/10 bg-[#0a1322]/85 p-4 shadow-[0_30px_60px_-30px_rgba(0,0,0,0.8)] backdrop-blur-xl transition-all duration-500 group-hover:-translate-y-2 group-hover:border-white/25">
+                  <div className="pointer-events-none absolute inset-0 opacity-80 transition-opacity duration-500 group-hover:opacity-100" style={{ background: `radial-gradient(120% 65% at 50% 0%, ${s.glow}, transparent 65%)` }} />
+                  <div className="relative h-[172px] overflow-hidden rounded-2xl bg-black/35 ring-1 ring-white/10">
+                    <Art />
+                  </div>
+                  <div className="relative mt-5 flex items-start gap-3.5">
+                    <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-gradient-to-br ${s.accent} text-lg font-extrabold text-slate-900 shadow-lg`}>{s.n}</span>
+                    <div className="min-w-0">
+                      <h3 className="text-2xl font-bold tracking-tight text-white">{s.title}</h3>
+                      <p className="mt-1.5 text-[15px] font-medium leading-snug text-slate-300">{s.line}</p>
+                    </div>
+                  </div>
+                </div>
+                {i < START_STEPS.length - 1 && (
+                  <span className="sx-nudge absolute -right-8 top-[86px] z-10 hidden h-8 w-8 items-center justify-center text-white/70 lg:flex" style={{ animationDelay: `${i * 0.35}s` }}>
+                    <ArrowRight className="h-5 w-5" />
+                  </span>
+                )}
+              </div>
+            );
+          })}
+        </div>
+
+        <div className="sx-rise mt-14 flex flex-col items-center" style={{ animationDelay: '.9s' }}>
+          <span className="sx-cta-ring sx-cta-glow inline-flex rounded-full p-[3px]">
+            <button
+              type="button"
+              onClick={onTry}
+              className="group relative z-10 inline-flex items-center gap-4 rounded-full bg-white px-10 py-5 text-2xl font-extrabold tracking-tight text-slate-900 transition-transform duration-300 hover:scale-[1.04] active:scale-[0.98] focus:outline-none focus-visible:ring-4 focus-visible:ring-emerald-300/60 sm:px-14 sm:py-6 sm:text-3xl"
+            >
+              <Rocket className="h-7 w-7 text-emerald-600 transition-transform duration-300 group-hover:-translate-y-0.5 group-hover:rotate-12" />
+              Try dashboard
+              <span className="flex h-10 w-10 items-center justify-center rounded-full bg-slate-900 text-white transition-transform duration-300 group-hover:translate-x-1">
+                <ArrowRight className="h-5 w-5" />
+              </span>
+            </button>
+          </span>
+          {backendNote?.visible && (
+            <div className="mt-7 w-full max-w-sm">
+              <BackendNote tone="dark" onDismiss={backendNote.onDismiss} />
+            </div>
+          )}
+        </div>
+      </main>
+    </div>
+  );
+}
+
+/* ---- Intro flow: hero -> how to get started -> dashboard ---- */
 function SplashOnboarding({ onEnterDashboard, backendNote }) {
+  const [step, setStep] = useState(0);
+  const [phase, setPhase] = useState('in');
   const [leaving, setLeaving] = useState(false);
-  const leaveTimer = useRef(null);
+  const timer = useRef(null);
+  const rootRef = useRef(null);
   const stageRef = useRef(null);
 
-  useEffect(() => () => clearTimeout(leaveTimer.current), []);
+  useEffect(() => () => clearTimeout(timer.current), []);
 
-  const go = (tab) => {
+  useEffect(() => {
+    if (typeof window === 'undefined' || !window.matchMedia || !window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    if (!rootRef.current) return;
+    rootRef.current.querySelectorAll('svg').forEach((s) => {
+      try { s.pauseAnimations(); } catch (e) { /* not supported */ }
+    });
+  }, [step]);
+
+  const goStep = (n) => {
+    if (phase === 'out' || leaving) return;
+    setPhase('out');
+    timer.current = setTimeout(() => {
+      setStep(n);
+      setPhase('in');
+      window.scrollTo({ top: 0 });
+    }, 360);
+  };
+
+  const enter = (tab) => {
     if (leaving) return;
     setLeaving(true);
-    leaveTimer.current = setTimeout(() => onEnterDashboard(tab), 480);
+    timer.current = setTimeout(() => onEnterDashboard(tab), 480);
   };
 
   const onMove = (e) => {
+    if (e.pointerType === 'touch') return;
+    const root = rootRef.current;
+    if (root) {
+      root.style.setProperty('--mx', `${e.clientX}px`);
+      root.style.setProperty('--my', `${e.clientY}px`);
+    }
     const el = stageRef.current;
-    if (!el || e.pointerType === 'touch') return;
-    const x = e.clientX / window.innerWidth - 0.5;
-    const y = e.clientY / window.innerHeight - 0.5;
-    el.style.setProperty('--ry', `${(x * 12).toFixed(2)}deg`);
-    el.style.setProperty('--rx', `${(-y * 8).toFixed(2)}deg`);
+    if (el) {
+      el.style.setProperty('--ry', `${((e.clientX / window.innerWidth - 0.5) * 12).toFixed(2)}deg`);
+      el.style.setProperty('--rx', `${(-(e.clientY / window.innerHeight - 0.5) * 8).toFixed(2)}deg`);
+    }
   };
-
-  const words = [['Missing', 'a', 'part?'], ['Found', 'in', 'minutes.']];
-  let wi = 0;
 
   return (
     <div
+      ref={rootRef}
       onPointerMove={onMove}
-      className={`sx-root relative min-h-screen w-full overflow-hidden bg-[#050b14] font-sans text-white antialiased ${leaving ? 'sx-leave' : ''}`}
+      className={`sx-root sx-s${step} relative min-h-screen w-full overflow-hidden bg-[#050b14] font-sans text-white antialiased ${leaving ? 'sx-leave' : ''}`}
     >
       <style>{`
         .sx-root { transition: opacity .48s ease, transform .6s cubic-bezier(.22,1,.36,1), filter .48s ease; }
@@ -1457,109 +2039,217 @@ function SplashOnboarding({ onEnterDashboard, backendNote }) {
           .sx-root *, .sx-root *::before, .sx-root *::after { animation: none !important; transition-duration: .01ms !important; }
           .sx-root .sx-word, .sx-root .sx-rise, .sx-root .sx-chip { opacity: 1 !important; filter: none !important; }
         }
+        @property --c1 { syntax: '<color>'; inherits: true; initial-value: rgba(16,185,129,.34); }
+        @property --c2 { syntax: '<color>'; inherits: true; initial-value: rgba(37,99,235,.38); }
+        @property --c3 { syntax: '<color>'; inherits: true; initial-value: rgba(139,92,246,.26); }
+        @property --c4 { syntax: '<color>'; inherits: true; initial-value: rgba(6,182,212,.2); }
+        .sx-root { transition: opacity .48s ease, transform .6s cubic-bezier(.22,1,.36,1), filter .48s ease, --c1 1.6s ease, --c2 1.6s ease, --c3 1.6s ease, --c4 1.6s ease; }
+        .sx-s0 { --c1: rgba(16,185,129,.34); --c2: rgba(37,99,235,.38); --c3: rgba(139,92,246,.26); --c4: rgba(6,182,212,.2); }
+        .sx-s1 { --c1: rgba(139,92,246,.38); --c2: rgba(6,182,212,.32); --c3: rgba(16,185,129,.26); --c4: rgba(245,158,11,.18); }
+        .sx-blob { position: absolute; border-radius: 9999px; will-change: transform; }
+        .sx-blob-a { animation: sx-drift-a 18s ease-in-out infinite alternate; }
+        .sx-blob-b { animation: sx-drift-b 22s ease-in-out infinite alternate; }
+        .sx-blob-c { animation: sx-drift-c 26s ease-in-out infinite alternate; }
+        .sx-blob-d { animation: sx-drift-a 20s ease-in-out infinite alternate-reverse; }
+        @keyframes sx-spin { to { transform: rotate(360deg); } }
+        .sx-sweep { position: absolute; left: 50%; top: 32%; width: 150vmax; height: 150vmax; margin: -75vmax 0 0 -75vmax; background: conic-gradient(from 0deg, transparent 0deg 240deg, rgba(52,211,153,.12) 285deg, rgba(56,189,248,.15) 318deg, rgba(167,139,250,.12) 344deg, transparent 360deg); -webkit-mask-image: radial-gradient(circle, #000 0, transparent 52%); mask-image: radial-gradient(circle, #000 0, transparent 52%); animation: sx-spin 30s linear infinite; }
+        .sx-gear { animation: sx-spin 60s linear infinite; }
+        .sx-gear-rev { animation-direction: reverse; animation-duration: 46s; }
+        @keyframes sx-spark { 0% { transform: translateY(0); opacity: 0; } 12% { opacity: .85; } 88% { opacity: .85; } 100% { transform: translateY(-108vh); opacity: 0; } }
+        .sx-spark { animation: sx-spark linear infinite; box-shadow: 0 0 10px currentColor; }
+        .sx-spot { background: radial-gradient(460px circle at var(--mx, 50%) var(--my, 30%), rgba(110,231,183,.11), transparent 62%); }
+        .sx-grad-text { background-image: linear-gradient(90deg, #6ee7b7, #7dd3fc, #a78bfa, #f9a8d4, #6ee7b7); background-size: 240% 100%; animation: sx-grad 6s linear infinite; }
+        .sx-halo { background: conic-gradient(from 0deg, rgba(52,211,153,.6), rgba(56,189,248,.55), rgba(167,139,250,.55), rgba(244,114,182,.4), rgba(52,211,153,.6)); filter: blur(48px); opacity: .5; animation: sx-spin 14s linear infinite; }
+        .sx-cta-ring { position: relative; overflow: hidden; }
+        .sx-cta-ring::before { content: ''; position: absolute; inset: -160%; background: conic-gradient(from 0deg, #34d399, #38bdf8, #a78bfa, #f472b6, #fbbf24, #34d399); animation: sx-spin 3.4s linear infinite; }
+        .sx-cta-glow { animation: sx-cta-glow 2.8s ease-in-out infinite; }
+        @keyframes sx-screen-in { from { opacity: 0; transform: translateX(44px) scale(.985); filter: blur(10px); } to { opacity: 1; transform: none; filter: blur(0); } }
+        @keyframes sx-screen-out { to { opacity: 0; transform: translateX(-44px) scale(.985); filter: blur(10px); } }
+        .sx-screen-in { animation: sx-screen-in .75s cubic-bezier(.22,1,.36,1) both; }
+        .sx-screen-out { animation: sx-screen-out .36s ease-in forwards; }
+        .sx-step { animation: sx-rise .9s cubic-bezier(.22,1,.36,1) both; }
+        @keyframes sx-nudge { 0%,100% { transform: translateX(-4px); opacity: .35; } 50% { transform: translateX(5px); opacity: 1; } }
+        .sx-nudge { animation: sx-nudge 1.8s ease-in-out infinite; }
+        @media (prefers-reduced-motion: reduce) {
+          .sx-root .sx-step, .sx-root .sx-screen-in { opacity: 1 !important; filter: none !important; transform: none !important; }
+        }
       `}</style>
 
-      {/* Atmosphere */}
-      <div className="pointer-events-none absolute inset-0" aria-hidden="true">
-        <div className="sx-blob-a absolute -left-48 -top-48 h-[40rem] w-[40rem] rounded-full bg-emerald-500/25 blur-[130px]" />
-        <div className="sx-blob-b absolute -right-48 top-1/4 h-[42rem] w-[42rem] rounded-full bg-blue-600/30 blur-[140px]" />
-        <div className="sx-blob-c absolute bottom-[-18rem] left-1/3 h-[34rem] w-[34rem] rounded-full bg-indigo-500/20 blur-[130px]" />
-        <div
-          className="absolute inset-0"
-          style={{
-            backgroundImage: 'linear-gradient(rgba(255,255,255,0.045) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.045) 1px, transparent 1px)',
-            backgroundSize: '64px 64px',
-            maskImage: 'radial-gradient(ellipse 75% 65% at 50% 38%, #000 25%, transparent 100%)',
-            WebkitMaskImage: 'radial-gradient(ellipse 75% 65% at 50% 38%, #000 25%, transparent 100%)',
-          }}
-        />
-        <div className="sx-noise absolute inset-0" />
+      <IntroBackdrop />
+      <div className="sx-spot pointer-events-none fixed inset-0 z-0" aria-hidden="true" />
+
+      <div key={step} className={`relative z-10 ${phase === 'out' ? 'sx-screen-out' : 'sx-screen-in'}`}>
+        {step === 0 ? (
+          <HeroScreen stageRef={stageRef} onNext={() => goStep(1)} />
+        ) : (
+          <GetStartedScreen onBack={() => goStep(0)} onTry={() => enter('operations')} backendNote={backendNote} />
+        )}
       </div>
+    </div>
+  );
+}
 
-      <div className="relative mx-auto flex min-h-screen max-w-6xl flex-col px-5 sm:px-8">
-        {/* Top bar */}
-        <header className="sx-rise flex items-center justify-between py-6" style={{ animationDelay: '.05s' }}>
-          <div className="flex items-center gap-2.5">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-white text-slate-900 shadow-[0_8px_24px_-6px_rgba(255,255,255,0.4)]">
-              <Activity className="h-4 w-4" />
-            </div>
-            <span className="text-sm font-semibold tracking-tight">Spare Part Agent</span>
+/* ---- Company details (static for now) ---- */
+const COMPANY_PROFILE = {
+  name: 'Sahyadri Precision Works Pvt. Ltd.',
+  monogram: 'SP',
+  tagline: 'Precision auto components',
+  industry: 'Automotive components manufacturing',
+  plant: 'Plant 1 · Chakan MIDC, Pune',
+  address: 'Gat No. 412, Phase II, Chakan MIDC, Pune, Maharashtra 410501',
+  email: 'operations@sahyadriprecision.in',
+  website: 'sahyadriprecision.in',
+  agentNumber: '+91 90110 44820',
+  gstin: '27AABCS4821K1Z5',
+  founded: '2009',
+  employees: '340',
+  timezone: 'Asia/Kolkata (IST)',
+  lines: ['Line 1', 'Line 2', 'Line 3', 'Line 4'],
+  shifts: [
+    { name: 'Shift A', hours: '06:00 – 14:00', bar: 'bg-emerald-500', left: 25, width: 33.33 },
+    { name: 'Shift B', hours: '14:00 – 22:00', bar: 'bg-sky-500', left: 58.33, width: 33.33 },
+    { name: 'Shift C', hours: '22:00 – 06:00', bar: 'bg-violet-500', left: 91.67, width: 8.33, wrap: true },
+  ],
+  admin: { name: 'Anjali Deshmukh', role: 'Plant Head', email: 'anjali.deshmukh@sahyadriprecision.in' },
+};
+
+function CompanyTab({ vendors, managers, incidents, showToast }) {
+  const c = COMPANY_PROFILE;
+  const copyNumber = async () => {
+    try {
+      await navigator.clipboard.writeText(c.agentNumber);
+      showToast('Agent number copied', 'info');
+    } catch {
+      showToast('Copy not available in this browser', 'warning');
+    }
+  };
+  const stats = [
+    { label: 'Vendors', value: vendors.length, icon: Users, tone: 'text-emerald-600' },
+    { label: 'Managers', value: managers.length, icon: ShieldCheck, tone: 'text-violet-600' },
+    { label: 'Operations', value: incidents.length, icon: Layers, tone: 'text-blue-600' },
+    { label: 'Lines', value: c.lines.length, icon: Factory, tone: 'text-amber-600' },
+  ];
+  const contact = [
+    { icon: MapPin, label: 'Address', value: c.address },
+    { icon: Mail, label: 'Email', value: c.email },
+    { icon: Globe, label: 'Website', value: c.website },
+  ];
+
+  return (
+    <div className="space-y-6">
+      <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
+        <div className="flex items-center gap-4">
+          <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-slate-900 text-lg font-bold text-white">{c.monogram}</div>
+          <div className="min-w-0">
+            <h2 className="flex items-center gap-2 text-lg font-semibold tracking-tight text-slate-900">
+              <span className="truncate">{c.name}</span>
+              <BadgeCheck className="h-5 w-5 shrink-0 text-blue-600" />
+            </h2>
+            <p className="mt-0.5 text-sm text-slate-500">{c.tagline} · {c.plant}</p>
           </div>
-          <button
-            type="button"
-            onClick={() => go('operations')}
-            className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/5 px-4 py-2 text-xs font-medium text-white/80 backdrop-blur transition-all hover:border-white/30 hover:bg-white/10 hover:text-white"
-          >
-            Open dashboard <ArrowRight className="h-3.5 w-3.5" />
-          </button>
-        </header>
-
-        {/* Hero */}
-        <main className="grid flex-1 items-center gap-16 pb-14 pt-2 lg:grid-cols-[1.05fr_0.95fr] lg:gap-8">
-          <div className="text-center lg:text-left">
-            <div className="sx-rise mb-7 inline-flex items-center gap-2 rounded-full border border-emerald-300/25 bg-emerald-300/10 px-3.5 py-1.5 text-xs font-medium text-emerald-200 backdrop-blur" style={{ animationDelay: '.12s' }}>
-              <span className="relative flex h-2 w-2">
-                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75" />
-                <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-400" />
-              </span>
-              Works on WhatsApp
-            </div>
-
-            <h1 className="text-[3.4rem] font-semibold leading-[1.0] tracking-[-0.035em] sm:text-7xl lg:text-[5.4rem]" style={{ perspective: '600px' }}>
-              {words.map((line, li) => (
-                <span key={li} className="block">
-                  {line.map((w) => {
-                    const i = wi;
-                    wi += 1;
-                    return (
-                      <span key={`${li}-${w}`} className="sx-word" style={{ animationDelay: `${0.22 + i * 0.09}s`, marginRight: '0.22em' }}>
-                        {li === 1 ? <span className="sx-grad-text">{w}</span> : w}
-                      </span>
-                    );
-                  })}
-                </span>
-              ))}
-            </h1>
-
-            <p className="sx-rise mx-auto mt-7 max-w-sm text-xl leading-snug text-slate-300 lg:mx-0" style={{ animationDelay: '.7s' }}>
-              One photo on WhatsApp. We find it, track it, deliver it.
-            </p>
-
-            <div className="sx-rise mt-10 flex flex-col items-center gap-5 sm:flex-row lg:justify-start" style={{ animationDelay: '.85s' }}>
-              <button
-                type="button"
-                onClick={() => go('operations')}
-                className="sx-cta sx-cta-glow group inline-flex w-full items-center justify-center gap-3 rounded-full bg-white px-9 py-[18px] text-lg font-semibold text-slate-900 transition-transform duration-300 hover:scale-[1.04] active:scale-[0.98] focus:outline-none focus-visible:ring-4 focus-visible:ring-emerald-300/50 sm:w-auto"
-              >
-                <span className="relative z-10">Get started</span>
-                <span className="relative z-10 flex h-8 w-8 items-center justify-center rounded-full bg-slate-900 text-white transition-transform duration-300 group-hover:translate-x-1">
-                  <ArrowRight className="h-4 w-4" />
-                </span>
-              </button>
-              <button
-                type="button"
-                onClick={() => go('vendors')}
-                className="text-sm font-medium text-slate-400 underline-offset-[6px] transition-colors hover:text-white hover:underline"
-              >
-                Set up vendors &amp; managers
-              </button>
-            </div>
-          </div>
-
-          <div className="sx-rise" style={{ animationDelay: '.5s' }}>
-            <div ref={stageRef} className="sx-tilt">
-              <PhoneMockup />
-            </div>
-          </div>
-        </main>
-      </div>
-
-      {/* Backend note: floats above content so it never shifts the layout */}
-      {backendNote?.visible && (
-        <div className="fixed inset-x-4 bottom-5 z-30 mx-auto max-w-md">
-          <BackendNote tone="dark" onDismiss={backendNote.onDismiss} />
         </div>
-      )}
+      </section>
+
+      <section className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+        {stats.map((st) => {
+          const Icon = st.icon;
+          return (
+            <div key={st.label} className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs">
+              <div className="flex items-center justify-between text-xs font-medium text-slate-500">
+                <span>{st.label}</span>
+                <Icon className={`h-4 w-4 ${st.tone}`} />
+              </div>
+              <div className="mt-2 text-2xl font-semibold tabular-nums text-slate-900">{st.value}</div>
+            </div>
+          );
+        })}
+      </section>
+
+      <div className="grid gap-6 lg:grid-cols-3">
+        <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
+          <h3 className="mb-4 text-sm font-semibold text-slate-900">Contact</h3>
+          <div className="space-y-4">
+            {contact.map((r) => {
+              const Icon = r.icon;
+              return (
+                <div key={r.label} className="flex gap-3">
+                  <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-slate-600"><Icon className="h-4 w-4" /></span>
+                  <div className="min-w-0">
+                    <div className="text-[11px] uppercase tracking-wide text-slate-400">{r.label}</div>
+                    <div className="break-words text-sm text-slate-800">{r.value}</div>
+                  </div>
+                </div>
+              );
+            })}
+            <div className="flex items-center gap-3 rounded-xl border border-slate-200 bg-slate-50 p-3">
+              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-slate-900 text-white"><MessageCircle className="h-4 w-4" /></span>
+              <div className="min-w-0 flex-1">
+                <div className="text-[11px] uppercase tracking-wide text-slate-400">WhatsApp agent</div>
+                <div className="text-sm font-semibold tabular-nums text-slate-900">{c.agentNumber}</div>
+              </div>
+              <button type="button" onClick={copyNumber} aria-label="Copy agent number" className="rounded-lg border border-slate-300 bg-white p-2 text-slate-600 transition-colors hover:bg-slate-100">
+                <Copy className="h-4 w-4" />
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
+          <h3 className="mb-4 text-sm font-semibold text-slate-900">Plant</h3>
+          <div className="mb-5 flex flex-wrap gap-2">
+            {c.lines.map((l) => (
+              <span key={l} className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-slate-50 px-3 py-1 text-xs font-medium text-slate-700">
+                <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" /> {l}
+              </span>
+            ))}
+          </div>
+          <div className="mb-2 text-[11px] uppercase tracking-wide text-slate-400">Shifts · 24 h</div>
+          <div className="relative h-3 overflow-hidden rounded-full bg-slate-100">
+            {c.shifts.map((s) => (
+              <React.Fragment key={s.name}>
+                <span className={`absolute inset-y-0 ${s.bar}`} style={{ left: `${s.left}%`, width: `${s.width}%` }} />
+                {s.wrap && <span className={`absolute inset-y-0 ${s.bar}`} style={{ left: 0, width: '25%' }} />}
+              </React.Fragment>
+            ))}
+          </div>
+          <div className="mt-4 space-y-2">
+            {c.shifts.map((s) => (
+              <div key={s.name} className="flex items-center justify-between text-sm">
+                <span className="flex items-center gap-2 font-medium text-slate-800"><span className={`h-2.5 w-2.5 rounded-full ${s.bar}`} />{s.name}</span>
+                <span className="tabular-nums text-slate-500">{s.hours}</span>
+              </div>
+            ))}
+          </div>
+          <div className="mt-5 border-t border-slate-100 pt-4 text-xs text-slate-500">{c.timezone}</div>
+        </section>
+
+        <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
+          <h3 className="mb-4 text-sm font-semibold text-slate-900">Admin &amp; business</h3>
+          <div className="flex items-center gap-3 rounded-xl bg-slate-50 p-3">
+            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-slate-900 text-sm font-bold text-white">
+              {c.admin.name.split(' ').map((p) => p[0]).join('')}
+            </span>
+            <div className="min-w-0">
+              <div className="truncate text-sm font-semibold text-slate-900">{c.admin.name}</div>
+              <div className="text-xs text-slate-500">{c.admin.role} · Admin</div>
+              <div className="truncate text-xs text-slate-400">{c.admin.email}</div>
+            </div>
+          </div>
+          <dl className="mt-5 space-y-3 text-sm">
+            {[
+              ['Industry', c.industry],
+              ['GSTIN', c.gstin],
+              ['Founded', c.founded],
+              ['Employees', c.employees],
+            ].map(([k, v]) => (
+              <div key={k} className="flex items-start justify-between gap-4">
+                <dt className="text-slate-500">{k}</dt>
+                <dd className="text-right font-medium text-slate-800">{v}</dd>
+              </div>
+            ))}
+          </dl>
+        </section>
+      </div>
     </div>
   );
 }
@@ -2321,17 +3011,18 @@ export default function App() {
               <div className="w-8 h-8 rounded-lg bg-slate-900 text-white flex items-center justify-center shadow-xs">
                 <Activity className="w-4 h-4" />
               </div>
-              <div className="leading-tight hidden sm:block">
-                <div className="text-sm font-semibold text-slate-900 tracking-tight">Intelligent Spare Part Discovery and Delivery Tracking System</div>
+              <div className="leading-tight hidden xl:block max-w-[15rem]">
+                <div className="text-[13px] font-semibold text-slate-900 tracking-tight">Intelligent Spare Part Discovery and Delivery Tracking System</div>
                 <div className="text-[11px] text-slate-500">Groq Agent Operations</div>
               </div>
             </div>
 
-            <nav className="flex items-center gap-1" role="tablist">
+            <nav className="flex min-w-0 items-center gap-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" role="tablist">
               {[
                 { key: 'operations', label: 'Operations', icon: Layers, count: analytics.activeCount },
                 { key: 'vendors', label: 'Vendors', icon: Users, count: vendors.length },
                 { key: 'managers', label: 'Managers', icon: ShieldCheck, count: managers.length },
+                { key: 'company', label: 'Company', icon: Building2 },
               ].map((t) => {
                 const Icon = t.icon;
                 const active = activeTab === t.key;
@@ -2347,9 +3038,11 @@ export default function App() {
                   >
                     <Icon className="w-4 h-4" />
                     <span className="hidden xs:inline sm:inline">{t.label}</span>
-                    <span className="text-xs px-1.5 py-0.5 rounded-full bg-white border border-slate-200 text-slate-600 tabular-nums">
-                      {t.count}
-                    </span>
+                    {t.count !== undefined && (
+                      <span className="text-xs px-1.5 py-0.5 rounded-full bg-white border border-slate-200 text-slate-600 tabular-nums">
+                        {t.count}
+                      </span>
+                    )}
                   </button>
                 );
               })}
@@ -2358,7 +3051,7 @@ export default function App() {
 
           <div className="flex items-center gap-2 shrink-0">
             <div
-              className={`hidden md:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium border ${
+              className={`hidden lg:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium border shrink-0 ${
                 sseState === 'connected'
                   ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
                   : sseState === 'error'
@@ -2367,7 +3060,7 @@ export default function App() {
               }`}
             >
               <Radio className={`w-3.5 h-3.5 ${sseState === 'connected' ? 'animate-pulse' : ''}`} />
-              <span>{sseState === 'connected' ? 'Live' : sseState === 'error' ? 'Reconnecting' : 'Preview'}</span>
+              <span>{sseState === 'connected' ? 'Live' : sseState === 'error' ? 'Offline' : 'Preview'}</span>
             </div>
 
             <button
@@ -2378,8 +3071,7 @@ export default function App() {
               }}
               className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-slate-700 bg-white border border-slate-300 rounded-lg hover:bg-slate-50"
             >
-              <Sparkles className="w-3.5 h-3.5 text-blue-600" />
-              <span className="hidden sm:inline">Intro / Setup</span>
+              <span>Intro</span>
             </button>
 
             {LIVE_API_ENABLED && (
@@ -3045,6 +3737,11 @@ export default function App() {
               })}
             </div>
           </div>
+        )}
+
+        {/* COMPANY TAB */}
+        {activeTab === 'company' && (
+          <CompanyTab vendors={vendors} managers={managers} incidents={incidents} showToast={showToast} />
         )}
       </main>
 
